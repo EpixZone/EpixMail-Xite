@@ -48,27 +48,32 @@
       return false;
     }
 
-    // An identity's menu name. One xID can be linked from several computers,
-    // each with its own key and its own inbox; the xID alone then names two
-    // entries the same, so add a short form of the key's address.
-    static identityName(identity, identities) {
-      var shared = identities.filter(function(other) { return other.xid === identity.xid; }).length > 1;
-      var auth = identity.auth_address || "";
-      if (!shared || auth.length < 14) return identity.xid;
-      return identity.xid + " (" + auth.slice(0, 9) + "\u2026" + auth.slice(-4) + ")";
+    // One menu entry per xID. An xID linked from several computers is
+    // several identities on this node, but every message to the xID reaches
+    // each of them, so they are one account to the user: keep the identity
+    // in use, else the first one held.
+    static accountsOf(identities, current) {
+      var accounts = [];
+      for (var i = 0; i < identities.length; i++) {
+        var identity = identities[i];
+        var held = accounts.findIndex(function(other) { return other.xid === identity.xid; });
+        if (held < 0) accounts.push(identity);
+        else if (identity.auth_address === current) accounts[held] = identity;
+      }
+      return accounts;
     }
 
     buildAccountMenu(menu) {
       menu.items = [];
-      var identities = (Page.site_info && Page.site_info.identities) || [];
       var current = Page.site_info && Page.site_info.auth_address;
+      var identities = Shell.accountsOf((Page.site_info && Page.site_info.identities) || [], current);
       if (Page.site_info && Page.site_info.cert_user_id) {
         menu.items.push([_("Settings"), this.handleSettingsClick]);
       }
-      // Every identity this node holds; the one in use is marked.
+      // Every account this node holds; the one in use is marked.
       for (var i = 0; i < identities.length; i++) {
         (function(shell, identity) {
-          var label = (identity.auth_address === current ? "\u2713 " : "") + _("Use ") + Shell.identityName(identity, identities);
+          var label = (identity.auth_address === current ? "\u2713 " : "") + _("Use ") + identity.xid;
           menu.items.push([label, function() { return shell.selectIdentity(identity.auth_address); }]);
         })(this, identities[i]);
       }
