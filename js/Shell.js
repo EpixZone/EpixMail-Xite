@@ -48,6 +48,16 @@
       return false;
     }
 
+    // An identity's menu name. One xID can be linked from several computers,
+    // each with its own key and its own inbox; the xID alone then names two
+    // entries the same, so add a short form of the key's address.
+    static identityName(identity, identities) {
+      var shared = identities.filter(function(other) { return other.xid === identity.xid; }).length > 1;
+      var auth = identity.auth_address || "";
+      if (!shared || auth.length < 14) return identity.xid;
+      return identity.xid + " (" + auth.slice(0, 9) + "\u2026" + auth.slice(-4) + ")";
+    }
+
     buildAccountMenu(menu) {
       menu.items = [];
       var identities = (Page.site_info && Page.site_info.identities) || [];
@@ -58,7 +68,7 @@
       // Every identity this node holds; the one in use is marked.
       for (var i = 0; i < identities.length; i++) {
         (function(shell, identity) {
-          var label = (identity.auth_address === current ? "\u2713 " : "") + _("Use ") + identity.xid;
+          var label = (identity.auth_address === current ? "\u2713 " : "") + _("Use ") + Shell.identityName(identity, identities);
           menu.items.push([label, function() { return shell.selectIdentity(identity.auth_address); }]);
         })(this, identities[i]);
       }
