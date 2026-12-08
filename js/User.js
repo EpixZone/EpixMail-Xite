@@ -164,9 +164,22 @@
           if (cb) cb(res);
         })
         .catch((e) => {
-          Page.cmd("wrapperNotification", ["error", e && e.message]);
+          Page.cmd("wrapperNotification", ["error", this.sendErrorText(e)]);
           if (cb) cb(false, e);
         });
+    }
+
+    // Plain wording for errors a user can act on; anything else as the node said it.
+    sendErrorText(e) {
+      var text = (e && e.message) || String(e || "");
+      var limit = text.match(/epoch allowance exhausted[^0-9]*(\d+) units?,\s*(\d+)\/(\d+)/i);
+      if (limit || /epoch allowance exhausted/i.test(text)) {
+        var max = limit ? limit[3] : null;
+        return max
+          ? _("You have sent the most messages allowed today (" + max + "). The limit resets at midnight UTC. Your message was not sent.")
+          : _("You have reached today's message limit. It resets at midnight UTC. Your message was not sent.");
+      }
+      return text;
     }
 
     deleteMessage(conv_id, cb) {

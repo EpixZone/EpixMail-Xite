@@ -262,11 +262,17 @@
           // DOM (input values and chip textContent) outside maquette, and the
           // vdom text is unchanged, so maquette won't repair it - restore by
           // hand.
+          // A send can fail before the scramble finishes, so stop it first.
           if (this.node) {
-            this.node.querySelector(".subject").value = this.subject;
-            this.node.querySelector(".body").value = this.body;
+            var subject_el = this.node.querySelector(".subject");
+            var body_el = this.node.querySelector(".body");
+            Animation.stopScramble(subject_el);
+            Animation.stopScramble(body_el);
+            subject_el.value = this.subject;
+            body_el.value = this.body;
             var chip_els = this.node.querySelectorAll(".chip-name");
             for (var i = 0; i < chip_els.length && i < this.to_list.length; i++) {
+              Animation.stopScramble(chip_els[i]);
               chip_els[i].textContent = this.to_list[i].name;
             }
           }
