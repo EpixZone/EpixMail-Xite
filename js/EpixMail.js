@@ -363,7 +363,13 @@
       this._web_notif_seq += 1;
       var id = "mail-" + this._web_notif_seq;
       this._web_notif_targets[id] = conv_id || null;
-      this.cmd("wrapperWebNotification", [title, id, {body: body, focus_tab: true}]);
+      var self = this;
+      var shown = this.cmd("wrapperWebNotification", [title, id, {body: body, focus_tab: true}]);
+      // The wrapper answers with an error when the user turned web
+      // notifications off; that is not a failure of the mail app.
+      if (shown && typeof shown.catch === "function") {
+        shown.catch(function () { delete self._web_notif_targets[id]; });
+      }
     }
 
     onRequest(cmd, message) {

@@ -90,6 +90,7 @@
       });
 
       var frame = 0;
+      this.stopScramble(elem);
       var timer = setInterval(function() {
         for (var i = 0; i <= Math.round(text_original.length / 20); i++) {
           var char = chars.shift();
@@ -97,9 +98,20 @@
         }
         if (chars.length === 0) {
           clearInterval(timer);
+          elem._scrambleTimer = null;
         }
         frame += 1;
       }, 50);
+      elem._scrambleTimer = timer;
+    }
+
+    // Stop a scramble that is still running, so a caller can put the real
+    // text back (a send that fails fast would otherwise be overwritten).
+    stopScramble(elem) {
+      if (elem && elem._scrambleTimer) {
+        clearInterval(elem._scrambleTimer);
+        elem._scrambleTimer = null;
+      }
     }
 
     // Same effect for non-form elements (recipient chips): operates on
@@ -117,6 +129,7 @@
       });
 
       var frame = 0;
+      this.stopScramble(elem);
       var timer = setInterval(function() {
         for (var i = 0; i <= Math.round(text_original.length / 20); i++) {
           var char = chars.shift();
@@ -124,9 +137,11 @@
         }
         if (chars.length === 0) {
           clearInterval(timer);
+          elem._scrambleTimer = null;
         }
         frame += 1;
       }, 50);
+      elem._scrambleTimer = timer;
     }
   }
 
