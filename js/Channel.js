@@ -45,7 +45,11 @@
     //  identity: null | {auth, xid, enabled,
     //  setup: {state, hold, error, attempts, next_retry_ms, published_path,
     //  published_peers}, key_bundle_published, unread, outbox_pending,
-    //  outbox_error}, identities: [{auth, xid, enabled, state, unread}]}.
+    //  outbox_error, outbox: {queued, parked, failed, waiting_bundle, error,
+    //  next_attempt_ms}}, identities: [{auth, xid, enabled, state, unread}]}.
+    // `outbox` comes from nodes after 0.7.0: `queued` counts records no other
+    // node has stored yet, `failed` my messages that did not reach a
+    // recipient, `waiting_bundle` my messages that wait for a recipient's keys.
     // `identity` is null while this xite browses anonymously. `setup.state`
     // is "hold" while this computer has stopped publishing keys because
     // another computer uses the identity (`setup.hold` says which case).
@@ -109,7 +113,9 @@
       ]).then((r) => (r && r.messages) || []);
     }
 
-    // {messages: [...]} oldest-first for one conversation.
+    // {messages: [...]} oldest-first for one conversation. One of my own
+    // messages may carry `waiting: [names]` (it is sent to them when their
+    // keys are usable again) or `unsent: [names]` (it did not reach them).
     conversation(convId) {
       return this._cmd("channelConversation", [{ conv_id: convId }]).then(
         (r) => (r && r.messages) || []
@@ -127,10 +133,27 @@
 
     // Seal + post a message. `recipients` is an array of xIDs; `convId` (hex)
     // reuses an existing thread for a reply, else omit for a new conversation.
+    // Answers {conv_id, msg_id, delivery, waiting}. `delivery` is "published"
+    // (another node stored it), "queued" (it goes out later) or "waiting"
+    // (nothing went out: every recipient's keys have expired). `waiting`
+    // lists the recipients the message waits for. No value means that a
+    // recipient got the message: the node cannot know that.
     send(recipients, subject, body, convId) {
       const params = [recipients.map(normXid), subject || "", body || ""];
       if (convId) params.push(convId);
       return this._cmd("channelSend", params);
+    }
+
+    // Send one of my messages again to every recipient it did not reach.
+    // Answers {waiting: [names]}: the names it still waits for.
+    sendAgain(msgId) {
+      return this._cmd("channelSendAgain", [msgId]);
+    }
+
+    // Stop waiting for the recipients a message could not be sent to. It is
+    // then shown as not sent to them. Answers {unsent: [names]}.
+    waitingCancel(msgId) {
+      return this._cmd("channelWaitingCancel", [msgId]);
     }
 
     markRead(convId, read) {
@@ -152,8 +175,10 @@
     // The node pushes {cmd:"channelEvent", params:{type, identity_id, xid,
     // auth, app, conv_id, from_xid, subject, snippet, unread}} on new mail and
     // {type:"setup", xid, state} when an identity's setup changes (its keys
-    // were published, or the computer went on hold). Events are routed to
-    // this xite only for the identity it currently acts as.
+    // were published, or the computer went on hold), and {type:"outbox"}
+    // when a message of mine was sent, started to wait, or was marked as not
+    // sent. Events are routed to this xite only for the identity it
+    // currently acts as.
     static isEvent(cmd) {
       return cmd === "channelEvent";
     }

@@ -391,6 +391,11 @@
           this.user.onSiteInfo(null);
           return;
         }
+        if (params && params.type === "outbox") {
+          // A message of mine was sent, started to wait or was marked as not
+          // sent: read the counts again. The lists are refreshed below.
+          this.user.onSiteInfo(null);
+        }
         // {type, conv_id, from_xid, subject, snippet, unread} on new mail:
         // refresh the thread list and fire a desktop notification.
         if (Page.thread_store) {

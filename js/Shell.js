@@ -194,13 +194,37 @@
     // queue is non-empty.
     renderOutboxNote() {
       var s = Page.user.session;
-      if (!s || !s.outbox_pending) return null;
-      var text = s.outbox_pending === 1
-        ? _("1 message waiting to go out")
-        : s.outbox_pending + " " + _("messages waiting to go out");
-      return h("div.rail-outbox-note", {
-        title: s.outbox_error || _("It goes out as soon as another node is reachable")
-      }, [text]);
+      if (!s) return null;
+      // Nodes after 0.7.0 also count my messages that wait for a recipient's
+      // keys and those that did not reach a recipient. Each has the names
+      // and its actions in its thread; the Sent list marks them.
+      var outbox = (s.identity && s.identity.outbox) || {};
+      var lines = [];
+      if (s.outbox_pending) {
+        lines.push(h("div", {
+          key: "queued",
+          title: s.outbox_error || _("It goes out as soon as another node is reachable")
+        }, [s.outbox_pending === 1
+          ? _("1 message waiting to go out")
+          : s.outbox_pending + " " + _("messages waiting to go out")]));
+      }
+      if (outbox.waiting_bundle) {
+        lines.push(h("div", {
+          key: "waiting",
+          title: _("A recipient's keys have expired. The message is sent when they publish new ones.")
+        }, [outbox.waiting_bundle === 1
+          ? _("1 message waiting for a recipient's keys")
+          : outbox.waiting_bundle + " " + _("messages waiting for a recipient's keys")]));
+      }
+      if (outbox.failed) {
+        lines.push(h("div", {key: "failed"}, [
+          h("a", {href: "?Sent", onclick: Page.handleLinkClick}, outbox.failed === 1
+            ? _("1 message was not sent to everyone")
+            : outbox.failed + " " + _("messages were not sent to everyone"))
+        ]));
+      }
+      if (!lines.length) return null;
+      return h("div.rail-outbox-note", {key: "outbox-note"}, lines);
     }
 
     // Another computer is using this identity (a restored backup, a copied

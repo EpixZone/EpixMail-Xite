@@ -117,7 +117,8 @@
           // While messages sit in the durable outbox, poll so the "waiting
           // to go out" line clears promptly even when a message goes out
           // with no accompanying site event.
-          if (info && info.outbox_pending > 0 && !this._outbox_poll) {
+          var outbox = (info && info.identity && info.identity.outbox) || {};
+          if (info && (info.outbox_pending > 0 || outbox.waiting_bundle > 0) && !this._outbox_poll) {
             this._outbox_poll = setTimeout(() => {
               this._outbox_poll = null;
               this.onSiteInfo(null);
@@ -170,6 +171,24 @@
           Page.cmd("wrapperNotification", ["error", this.sendErrorText(e)]);
           if (cb) cb(false, e);
         });
+    }
+
+    // The line shown right after a send, from the node's answer. It says
+    // what the node knows: the message went to another node, waits to go
+    // out, or waits for a recipient's keys. It never says a recipient got it.
+    sentNoteText(res) {
+      var short = (names) => names.map((name) => name.replace(/\.[^.]+$/, "")).join(", ");
+      var waiting = (res && res.waiting) || [];
+      if (res && res.delivery === "waiting") {
+        return _("Saved - waiting for the keys of") + " " + short(waiting);
+      }
+      var text = res && res.delivery === "queued"
+        ? _("Saved - waiting to go out")
+        : _("Message sent!");
+      if (waiting.length) {
+        text += " " + _("Still waiting for the keys of") + " " + short(waiting);
+      }
+      return text;
     }
 
     // Plain wording for errors a user can act on; anything else as the node said it.

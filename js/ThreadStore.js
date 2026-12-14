@@ -107,6 +107,8 @@
         body: m.body || "",
         from_xid: Page.user.getMyXid(),
         date_added: m.sent_ms || 0,
+        waiting: m.waiting || [],
+        unsent: m.unsent || [],
         thread_count: 1,
         starred: false,
         unread: 0,
@@ -182,6 +184,9 @@
               body: m.body || "",
               date_added: m.sent_ms || 0,
               seq: 0,
+              // Names one of my messages waits for, or did not reach.
+              waiting: m.waiting || [],
+              unsent: m.unsent || [],
             }));
             if (!t.subject && t.thread_messages.length) t.subject = t.thread_messages[0].subject;
             Page.projector.scheduleRender();

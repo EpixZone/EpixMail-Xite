@@ -162,6 +162,19 @@
       ]);
     }
 
+    // A sent row whose message did not reach everyone says so. The thread
+    // view has the names and the actions.
+    renderSendState() {
+      var row = this.row;
+      if (row.unsent && row.unsent.length) {
+        return h("span.row-send-state.unsent", {key: "unsent"}, _("Not sent to everyone"));
+      }
+      if (row.waiting && row.waiting.length) {
+        return h("span.row-send-state", {key: "waiting"}, _("Waiting for keys"));
+      }
+      return null;
+    }
+
     renderList() {
       var row = this.row;
       var is_sent_row = row.folder === "sent";
@@ -186,6 +199,7 @@
             unread ? h("span.unread-dot") : null,
             h("span.participants", this.getParticipantsLabel()),
             row.thread_count > 1 ? h("span.thread-count", String(row.thread_count)) : null,
+            is_sent_row ? this.renderSendState() : null,
             h("span.row-time", Time.since(row.date_added))
           ]),
           h("div.row-snippet", [

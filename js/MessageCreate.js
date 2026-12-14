@@ -15,7 +15,7 @@
       this.body = "";
       this.sending = false;
       this.just_sent = false;
-      this.sent_delivery = null; // "published" | "queued" from the node
+      this.sent_note = null; // what the node said about the last send
       this.to_list = [];
       this.node = null;
       this.handleCloseClick = this.handleCloseClick.bind(this);
@@ -157,9 +157,7 @@
 
     getTitle() {
       if (this.just_sent) {
-        return this.sent_delivery === "queued"
-          ? _("Saved - waiting to go out")
-          : _("Message sent!");
+        return this.sent_note || _("Message sent!");
       }
       return _("New message");
     }
@@ -184,7 +182,7 @@
     }
 
     reset() {
-      this.sent_delivery = null;
+      this.sent_note = null;
       this.to_list = [];
       this.subject = "";
       this.body = "";
@@ -249,14 +247,16 @@
         this.sending = false;
         if (res) {
           this.just_sent = true;
-          this.sent_delivery = res.delivery || null;
+          this.sent_note = Page.user.sentNoteText(res);
           Page.user.onSiteInfo(null); // refresh the queued-for-delivery count
           Page.thread_store.invalidate();
           Page.thread_store.load("noanim");
+          // A message that waits for a recipient's keys says so for longer:
+          // the line names who it waits for.
           setTimeout(() => {
             this.reset();
             this.hide();
-          }, 2500);
+          }, res.waiting && res.waiting.length ? 6000 : 2500);
         } else {
           // Restore the scrambled fields from state. The scramble mutated the
           // DOM (input values and chip textContent) outside maquette, and the
