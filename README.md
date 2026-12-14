@@ -83,6 +83,20 @@ The application does not provide a guarantee of anonymity or delivery.
 - Channel encryption and storage via the EpixNet node
 - All JS wrapped in IIFEs
 
+## Background alerts on Android and iOS
+
+In Epix Mail, open **Settings** and turn on **Background alerts on this
+device**. Confirm the request in EpixNet. Set a nonzero background sync
+interval in **EpixNet Config** and allow notifications in your phone’s
+settings. The OS decides when checks run. Alerts omit the sender and
+message content.
+
+This grant applies to the current mail xite on this device. Turning off
+**New-mail notifications** also revokes the device grant. Turning the
+master switch back on leaves background alerts off until you approve
+them again. **Browser pop-ups** apply while Mail is open and can include
+a preview. Desktop and older nodes keep their existing pop-up controls.
+
 ## Release steps (site owner)
 
 1. Validate the xite against the target EpixNet node version and its channel API.
