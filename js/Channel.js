@@ -8,8 +8,9 @@
 // Identity: the node holds any number of linked xIDs and each has its own
 // inbox. Every command acts as the identity this xite currently uses (the
 // account menu switches it with `identitySelect`), so nothing here names one.
-// Key bundles are published by the node itself into the channel hub (the xID
+// Key bundles are published by the node itself into the directory (the xID
 // xite) as part of linking an identity; the page only reports setup state.
+// The mail itself travels through this xite's own pool.
 //
 // Every method returns a Promise. `Page` is the EpixFrame instance (window.Page)
 // whose `cmd(name, params, cb)` speaks to the node.
@@ -40,11 +41,14 @@
 
     // --- identity / onboarding -------------------------------------------
 
-    // {enabled, xite, hub_ready, identity: null | {auth, xid, enabled,
-    //  setup: {state, error, attempts, next_retry_ms, published_path,
+    // {enabled, channel, channel_state, reason, directory_ready,
+    //  identity: null | {auth, xid, enabled,
+    //  setup: {state, hold, error, attempts, next_retry_ms, published_path,
     //  published_peers}, key_bundle_published, unread, outbox_pending,
     //  outbox_error}, identities: [{auth, xid, enabled, state, unread}]}.
-    // `identity` is null while this xite browses anonymously.
+    // `identity` is null while this xite browses anonymously. `setup.state`
+    // is "hold" while this computer has stopped publishing keys because
+    // another computer uses the identity (`setup.hold` says which case).
     async sessionInfo() {
       // Mail reads the mail app only; other xites carry their own apps.
       this.session = await this._cmd("channelSessionInfo", [{ app: "mail" }]);
@@ -52,7 +56,7 @@
     }
 
     // (Re)run the node-side setup for the identity this xite acts as: derive
-    // its channel keys and publish its bundle into the hub. Resolves with the
+    // its channel keys and publish its bundle into the directory. Resolves with the
     // setup object; the worker keeps retrying on its own while `pending`.
     identitySetup(auth) {
       return this._cmd("channelIdentitySetup", auth ? [{ auth_address: auth }] : []);
@@ -69,13 +73,20 @@
       return this._cmd("channelIdentityStatus", auth ? [{ auth_address: auth }] : []);
     }
 
-    // Legacy name: the node publishes the bundle itself now.
-    publishKeyBundle() {
-      return this.identitySetup();
+    // End a hold in favour of this computer: it publishes new keys that
+    // every sender follows, and the other computer stops in turn.
+    identityUseThisComputer(auth) {
+      return this._cmd("channelIdentityUseThisComputer", auth ? [{ auth_address: auth }] : []);
+    }
+
+    // Settle a hold in favour of the other computer: this one keeps reading
+    // the mail it can still open and publishes no keys.
+    identityRetire(auth) {
+      return this._cmd("channelIdentityRetire", auth ? [{ auth_address: auth }] : []);
     }
 
     // {"<xid>": {has_bundle: bool}} — whether each recipient can receive mail.
-    // A purely local read of already-synced data.json; leaks nothing.
+    // A purely local read of key bundles already synced; leaks nothing.
     keyLookup(xids) {
       return this._cmd("channelKeyLookup", [xids.map(normXid)]);
     }
@@ -136,17 +147,12 @@
       return this._cmd("channelDeleteLocal", [convId]);
     }
 
-    // One-shot import of legacy (pre-cutover) mail into the private index.
-    migrateLegacy() {
-      return this._cmd("channelMigrateLegacy");
-    }
-
     // --- live events -----------------------------------------------------
 
     // The node pushes {cmd:"channelEvent", params:{type, identity_id, xid,
-    // auth, app, conv_id, from_xid, subject, snippet, unread}} on new mail,
-    // {type:"setup", xid, state} when an identity's keys land in the hub, and
-    // {type:"migrated", imported} after a legacy import. Events are routed to
+    // auth, app, conv_id, from_xid, subject, snippet, unread}} on new mail and
+    // {type:"setup", xid, state} when an identity's setup changes (its keys
+    // were published, or the computer went on hold). Events are routed to
     // this xite only for the identity it currently acts as.
     static isEvent(cmd) {
       return cmd === "channelEvent";

@@ -158,7 +158,7 @@
     getTitle() {
       if (this.just_sent) {
         return this.sent_delivery === "queued"
-          ? _("Sent - queued for delivery")
+          ? _("Saved - waiting to go out")
           : _("Message sent!");
       }
       return _("New message");

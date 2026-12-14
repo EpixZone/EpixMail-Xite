@@ -187,18 +187,48 @@
       ]);
     }
 
-    // Honest delivery state instead of a publish popup: the node accepts a
-    // send into a durable queue and delivers when peers are reachable; this
-    // line is visible exactly while that queue is non-empty.
+    // What the node knows about a send, and no more: it keeps the message in
+    // a durable queue and hands it to the network when another node is
+    // reachable. Nothing tells it that a recipient got or opened a message,
+    // so no wording here may say so. The line is visible exactly while that
+    // queue is non-empty.
     renderOutboxNote() {
       var s = Page.user.session;
       if (!s || !s.outbox_pending) return null;
       var text = s.outbox_pending === 1
-        ? _("1 message queued for delivery")
-        : s.outbox_pending + " " + _("messages queued for delivery");
+        ? _("1 message waiting to go out")
+        : s.outbox_pending + " " + _("messages waiting to go out");
       return h("div.rail-outbox-note", {
-        title: s.outbox_error || _("Will deliver as soon as a peer is reachable")
+        title: s.outbox_error || _("It goes out as soon as another node is reachable")
       }, [text]);
+    }
+
+    // Another computer is using this identity (a restored backup, a copied
+    // data folder). This computer keeps reading the mail it can still open
+    // and publishes no keys until the user chooses.
+    renderHoldNote() {
+      var hold = Page.user.setupHold && Page.user.setupHold();
+      if (!hold) return null;
+      var retired = hold === "retired";
+      return h("div.rail-outbox-note", {key: "hold-note"}, [
+        retired
+          ? _("This computer is retired for this identity. It shows the mail it can still open; new mail goes to your other computer.")
+          : _("Another computer is using this identity. New mail may go to it and not to this one."),
+        h("br"),
+        h("a", {href: "#UseThisComputer", onclick: this.handleUseThisComputer}, _("Use this computer")),
+        retired ? null : " \u00b7 ",
+        retired ? null : h("a", {href: "#Retire", onclick: this.handleRetireComputer}, _("Retire this computer"))
+      ]);
+    }
+
+    handleUseThisComputer() {
+      Page.user.answerHold(true);
+      return false;
+    }
+
+    handleRetireComputer() {
+      Page.user.answerHold(false);
+      return false;
     }
 
     renderRail() {
@@ -216,6 +246,7 @@
           h("span.rail-compose-label", _("Compose"))
         ]),
         this.renderOutboxNote(),
+        this.renderHoldNote(),
         h("nav.rail-nav", this.getNavItems(true).map(this.renderNavItem)),
         h("div.rail-spacer"),
         this.renderRailAccount()

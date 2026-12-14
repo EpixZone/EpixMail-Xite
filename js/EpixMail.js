@@ -386,13 +386,13 @@
           return;
         }
         if (params && params.type === "setup") {
-          // This identity's keys landed in the hub: the banner gives way.
+          // This identity's setup changed (keys published, or the computer
+          // went on hold): read the session again.
           this.user.onSiteInfo(null);
           return;
         }
-        // {type, conv_id, from_xid, subject, snippet, unread} on new mail, or
-        // {type:"migrated"} after a legacy import: refresh the thread list and
-        // fire a desktop notification.
+        // {type, conv_id, from_xid, subject, snippet, unread} on new mail:
+        // refresh the thread list and fire a desktop notification.
         if (Page.thread_store) {
           Page.thread_store.invalidate();
           if (Page.thread_store.load) RateLimit(500, () => Page.thread_store.load("all"));
@@ -453,15 +453,9 @@
           });
         }
       } else if (site_info.event && site_info.event[0] === "file_done") {
-        var file_name = site_info.event[1];
+        // Mail arrives through the node's channel events, never as a file of
+        // this xite; a finished file only changes what the session reports.
         this.user.onSiteInfo(site_info);
-        if (file_name.endsWith("/data.json") || file_name.endsWith("/messages.json")) {
-          // A mailbox file arrived (mine from another device, or a peer's) -
-          // either the signed-CRDT messages.json or a legacy data.json:
-          // refresh the threads, background-sync style. The node never
-          // echoes this event for our own writes on this connection.
-          RateLimit(site_info.bad_files > 0 ? 2000 : 500, this.reloadThreadsNoanim);
-        }
       } else {
         this.user.onSiteInfo(site_info);
       }

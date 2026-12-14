@@ -294,7 +294,7 @@
             h("span.icon.icon-reply"),
             this.just_sent
               ? h("span.reply-sent-note", this.sent_delivery === "queued"
-                  ? _("Sent - queued for delivery")
+                  ? _("Saved - waiting to go out")
                   : _("Message sent!"))
               : h("span", _("Reply to") + " " + (others.length ? names.slice(0, -1).join(", ") : _("me")))
           ]),

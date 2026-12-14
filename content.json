@@ -14,7 +14,12 @@
    "size": 78289
   }
  },
- "description": "End-to-end encrypted mail over EpixNet's anonymous channel pool. The hub (the xID xite) holds key bundles and the pool; this xite is the client.",
+ "channel": {
+  "link": "?Thread/{conv_id}",
+  "pool": "channels",
+  "v": 1
+ },
+ "description": "End-to-end encrypted mail over EpixNet. The mail travels through this xite's own pool; the xID xite holds the key bundles.",
  "distribution": {
   "default": {
    "retention": "complete",
@@ -371,6 +376,23 @@
  "optional": "",
  "order_policy": {
   "first_paint": ["index.html","css/all.css","js/lib/maquette.js","js/lib/marked.min.js","js/lib/epixframe.js","js/lib/epix-avatar.js","js/utils/LogMixin.js","js/utils/Deferred.js","js/utils/Dollar.js","js/utils/Prototypes.js","js/utils/RateLimit.js","js/utils/Translate.js","js/utils/Animation.js","js/utils/Menu.js","js/utils/Text.js","js/utils/Time.js","js/utils/Autocomplete.js","js/utils/Crypto.js","js/Channel.js","js/User.js","js/ThreadStore.js","js/Message.js","js/MessageList.js","js/MessageListThreads.js","js/MessageListSent.js","js/SearchBar.js","js/MessageLists.js","js/MessageThread.js","js/MessageCreate.js","js/ContactsPage.js","js/SettingsPage.js","js/StartScreen.js","js/Shell.js","js/EpixMail.js"]
+ },
+ "pool": {
+  "channels": {
+   "class": "epix-pool-2",
+   "dir": "pool",
+   "fanout": 16,
+   "max_record_bytes": 200000,
+   "max_shard_bytes": 6000000,
+   "pad_buckets": [
+    20480,
+    40960,
+    131072
+   ],
+   "pow_bits": 20,
+   "since_week": 2971,
+   "sync_order": "newest_first"
+  }
  },
  "postmessage_nonce_security": true,
  "shard": "",
