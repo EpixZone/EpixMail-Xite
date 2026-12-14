@@ -7,6 +7,8 @@
       this.handleToggleNotifications = this.handleToggleNotifications.bind(this);
       this.handleToggleDesktop = this.handleToggleDesktop.bind(this);
       this.handleToggleMobile = this.handleToggleMobile.bind(this);
+      this.handleRetentionChange = this.handleRetentionChange.bind(this);
+      this.retention_saving = false;
       this.mobile = null;
       this.request = 0;
       this.saving = false;
@@ -115,6 +117,67 @@
       }
     }
 
+    retentionChoices() {
+      return [
+        ["forever", _("Forever")],
+        ["10y", _("10 years")],
+        ["5y", _("5 years")],
+        ["1y", _("1 year")],
+        ["6m", _("6 months")],
+        ["3m", _("3 months")],
+        ["1m", _("1 month")]
+      ];
+    }
+
+    handleRetentionChange(e) {
+      if (this.retention_saving) return false;
+      var choice = e.target.value;
+      this.retention_saving = true;
+      Page.projector.scheduleRender();
+      Page.channel.setRetention(choice)
+        .catch((err) => {
+          Page.cmd("wrapperNotification", ["error", (err && err.message) || String(err)]);
+        })
+        .then(() => {
+          this.retention_saving = false;
+          // Read the choice back from the node, also after an error.
+          Page.user.onSiteInfo(null);
+          Page.projector.scheduleRender();
+        });
+      return false;
+    }
+
+    // How long this computer keeps the pool of sealed records. A node of
+    // 0.7.0 has no such setting and reports none: the section is left out.
+    renderStorage() {
+      var s = Page.user.session;
+      if (!s || typeof s.retention !== "string") return null;
+      return h("section.settings-section", {key: "storage"}, [
+        h("h2.settings-heading", _("Storage")),
+        h("div.setting-row", {key: "retention"}, [
+          h("div.setting-text", [
+            h("div.setting-label", {id: "retention-label"}, _("Keep sealed messages for")),
+            h("div.setting-desc", {id: "retention-desc"}, [
+              _("Mail travels as sealed records that every Epix Mail user's computer stores and passes on. This sets how long this computer keeps them."),
+              " ",
+              _("Your inbox is not touched: mail you received stays until you delete it."),
+              " ",
+              _("With a short time, this computer misses mail that was sent while it was off for longer than that, and it cannot open a conversation whose first message it never saw.")
+            ])
+          ]),
+          h("select.setting-select", {
+            "aria-labelledby": "retention-label",
+            "aria-describedby": "retention-desc",
+            disabled: this.retention_saving,
+            value: s.retention,
+            onchange: this.handleRetentionChange
+          }, this.retentionChoices().map((choice) =>
+            h("option", {key: choice[0], value: choice[0], selected: choice[0] === s.retention}, choice[1])
+          ))
+        ])
+      ]);
+    }
+
     // Stable keys and bound handlers let Maquette add the optional mobile row
     // without replacing an existing switch or losing keyboard focus.
     renderToggle(key, on, label, desc, handler, disabled) {
@@ -184,7 +247,8 @@
             ? h("div.settings-note", _("Pop-ups are blocked in your browser. Allow notifications for this site to receive them."))
             : null,
           this.renderMobile(notif_on)
-        ])
+        ]),
+        this.renderStorage()
       ]);
     }
   }

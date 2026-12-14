@@ -156,6 +156,13 @@
       return this._cmd("channelWaitingCancel", [msgId]);
     }
 
+    // How long this computer keeps Mail's pool of sealed records: one of
+    // forever, 10y, 5y, 1y, 6m, 3m, 1m. The inbox is not touched. The current
+    // choice is `retention` in the session (nodes after 0.7.0 only).
+    setRetention(choice) {
+      return this._cmd("channelSetRetention", [choice]);
+    }
+
     markRead(convId, read) {
       return this._cmd("channelMarkRead", [convId, read !== false]);
     }

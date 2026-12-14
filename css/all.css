@@ -769,6 +769,12 @@ input:focus, textarea:focus { border-color: var(--epix-focus); outline: none }
 .setting-label { font-size: 15px; font-weight: 500; color: var(--epix-text) }
 .setting-desc { font-size: 13px; color: var(--epix-text-mid); margin-top: 3px }
 .setting-row.disabled .setting-label, .setting-row.disabled .setting-desc { color: var(--epix-text-low) }
+.setting-select {
+	flex: none; min-height: 36px; padding: 6px 10px; font: inherit; color: var(--epix-text);
+	background-color: var(--epix-surface); border: 1px solid var(--epix-border-strong);
+	border-radius: var(--epix-radius-lg)
+}
+.setting-select:disabled { opacity: 0.5 }
 .toggle {
 	flex: none; width: 42px; height: 24px; border-radius: 999px; position: relative;
 	appearance: none; border: 0; padding: 0;
