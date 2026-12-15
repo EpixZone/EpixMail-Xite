@@ -103,7 +103,8 @@
       var items = this.getNavItems(true);
       for (var i = 0; i < items.length; i++) {
         (function(item) {
-          menu.addItem(item.title, function() {
+          var title = item.badge ? item.title + " (" + item.badge + ")" : item.title;
+          menu.addItem(title, function() {
             Page.navigate(item.href);
             return false;
           }, Page.shell.isActive(item.id));
@@ -134,6 +135,8 @@
         items.push({id: "junk", title: _("Junk"), href: "?Junk", icon: "icon-junk"});
       }
       items.push({id: "sent", title: _("Sent"), href: "?Sent", icon: "icon-sent"});
+      items.push({id: "outbox", title: _("Outbox"), href: "?Outbox", icon: "icon-outbox",
+        badge: Page.user.outbox().pending_messages});
       items.push({id: "contacts", title: _("Contacts"), href: "?Contacts", icon: "icon-users"});
       return items;
     }
@@ -143,6 +146,7 @@
         key: item.id,
         href: item.href,
         title: item.title,
+        "aria-label": item.badge ? item.title + " (" + item.badge + ")" : item.title,
         onclick: Page.handleLinkClick,
         classes: {active: this.isActive(item.id)}
       }, [
@@ -187,34 +191,15 @@
       ]);
     }
 
-    // What the node knows about a send, and no more: it keeps the message in
-    // a durable queue and hands it to the network when another node is
-    // reachable. Nothing tells it that a recipient got or opened a message,
-    // so no wording here may say so. The line is visible exactly while that
-    // queue is non-empty.
+    // A stopped delivery still needs action in Sent. Background work never
+    // belongs in the count of outgoing messages.
     renderOutboxNote() {
-      var s = Page.user.session;
-      if (!s) return null;
-      // Nodes after 0.7.0 also count my messages that wait for a recipient's
-      // keys and those that did not reach a recipient. Each has the names
-      // and its actions in its thread; the Sent list marks them.
-      var outbox = (s.identity && s.identity.outbox) || {};
+      var outbox = Page.user.outbox();
       var lines = [];
-      if (s.outbox_pending) {
-        lines.push(h("div", {
-          key: "queued",
-          title: s.outbox_error || _("It goes out as soon as another node is reachable")
-        }, [s.outbox_pending === 1
-          ? _("1 message waiting to go out")
-          : s.outbox_pending + " " + _("messages waiting to go out")]));
-      }
-      if (outbox.waiting_bundle) {
-        lines.push(h("div", {
-          key: "waiting",
-          title: _("A recipient's keys have expired. The message is sent when they publish new ones.")
-        }, [outbox.waiting_bundle === 1
-          ? _("1 message waiting for a recipient's keys")
-          : outbox.waiting_bundle + " " + _("messages waiting for a recipient's keys")]));
+      if (outbox.device_sync > 0 && !this.isActive("outbox")) {
+        lines.push(h("a.sync-status", {key: "sync", href: "?Outbox", onclick: Page.handleLinkClick}, [
+          h("span.icon.icon-sync"), _("Syncing linked devices")
+        ]));
       }
       if (outbox.failed) {
         lines.push(h("div", {key: "failed"}, [
@@ -269,10 +254,10 @@
           h("span.icon.icon-compose"),
           h("span.rail-compose-label", _("Compose"))
         ]),
-        this.renderOutboxNote(),
         this.renderHoldNote(),
         h("nav.rail-nav", this.getNavItems(true).map(this.renderNavItem)),
         h("div.rail-spacer"),
+        this.renderOutboxNote(),
         this.renderRailAccount()
       ]);
     }

@@ -156,7 +156,8 @@ a:focus-visible { outline: 2px solid var(--epix-focus); outline-offset: 2px; bor
 
 .icon { display: inline-block; vertical-align: middle }
 .icon-inbox::before, .icon-star::before, .icon-star-filled::before, .icon-archive::before,
-.icon-junk::before, .icon-sent::before, .icon-users::before, .icon-compose::before,
+.icon-junk::before, .icon-sent::before, .icon-outbox::before, .icon-sync::before,
+.icon-users::before, .icon-compose::before,
 .icon-reply::before, .icon-back::before, .icon-search::before, .icon-close::before,
 .icon-trash::before, .icon-lock::before, .icon-mail::before, .icon-mail-open::before {
 	content: ""; display: inline-block; width: 20px; height: 20px; vertical-align: middle;
@@ -188,6 +189,14 @@ a:focus-visible { outline: 2px solid var(--epix-focus); outline-offset: 2px; bor
 .icon-sent::before {
 	-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 3 10.4 13.6'/%3E%3Cpath d='M21 3l-6.8 18-3.8-7.4L3 9.8z'/%3E%3C/svg%3E");
 	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 3 10.4 13.6'/%3E%3Cpath d='M21 3l-6.8 18-3.8-7.4L3 9.8z'/%3E%3C/svg%3E");
+}
+.icon-outbox::before {
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 14V3m-5 5 5-5 5 5M5 11l-2 4v5h18v-5l-2-4M3 15h5l2 2h4l2-2h5'/%3E%3C/svg%3E");
+	-webkit-mask-image: var(--icon); mask-image: var(--icon)
+}
+.icon-sync::before {
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 5v5h-5M4 19v-5h5M4 9a8.5 8.5 0 0 1 16 1M20 15a8.5 8.5 0 0 1-16-1'/%3E%3C/svg%3E");
+	-webkit-mask-image: var(--icon); mask-image: var(--icon)
 }
 .icon-users::before {
 	-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Ccircle cx='9' cy='8' r='3.6'/%3E%3Cpath d='M9 13.2c-4 0-6.5 2-6.5 4.9v1h13v-1c0-2.9-2.5-4.9-6.5-4.9z'/%3E%3Cpath d='M16 9.2a3 3 0 1 0-1.6-5.5A5 5 0 0 1 16 9.2z'/%3E%3Cpath d='M16.6 13.4c1.6 1.1 2.6 2.7 2.6 4.7h2.3v-1c0-2.3-1.9-3.9-4.9-3.7z'/%3E%3C/svg%3E");
@@ -378,8 +387,14 @@ input:focus, textarea:focus { border-color: var(--epix-focus); outline: none }
 .rail-logo img { width: 32px; height: 32px; display: block; flex: none }
 .rail-compose { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 4px 16px 4px; min-height: 44px }
 .rail-compose .icon::before { width: 18px; height: 18px }
-.rail-outbox-note { margin: -8px 8px 12px 8px; font-size: 12px; color: var(--muted, #8b90a0); text-align: center; opacity: 0.9 }
-.rail-nav { display: flex; flex-direction: column; gap: 2px }
+.rail-outbox-note { margin: 8px 8px 12px; font-size: 12px; color: var(--epix-text-low); text-align: center }
+.sync-status, .outbox-sync {
+	display: flex; align-items: center; gap: 6px; color: var(--epix-text-low)
+}
+.sync-status { justify-content: center }
+.sync-status .icon::before { width: 15px; height: 15px }
+.outbox-sync { font-size: 13px; margin: 0 4px 16px; gap: 8px }
+.rail-nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto }
 .nav-item {
 	display: flex; align-items: center; gap: 12px; padding: 11px 10px; min-height: 44px; box-sizing: border-box;
 	border-radius: var(--epix-radius-md); color: var(--epix-text-mid); font-size: 15px; font-weight: 500;
@@ -444,7 +459,7 @@ input:focus, textarea:focus { border-color: var(--epix-focus); outline: none }
 	background-color: var(--epix-bg); border-top: 1px solid var(--epix-border);
 	height: calc(var(--shell-bottomnav) + env(safe-area-inset-bottom, 0px));
 	padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box;
-	grid-template-columns: repeat(4, 1fr)
+	grid-template-columns: repeat(5, minmax(0, 1fr))
 }
 .bottomnav .nav-item {
 	flex-direction: column; justify-content: center; gap: 2px; padding: 6px 2px; min-height: var(--shell-bottomnav);
@@ -453,8 +468,8 @@ input:focus, textarea:focus { border-color: var(--epix-focus); outline: none }
 .bottomnav .nav-item:hover { background-color: transparent }
 .bottomnav .nav-item.active { background-color: transparent }
 .bottomnav .nav-item .icon::before { width: 24px; height: 24px }
-.bottomnav .nav-item .badge { position: absolute; top: 4px; left: calc(50% + 6px) }
-.bottomnav .nav-item .nav-label { flex: none }
+.bottomnav .nav-item .badge { position: absolute; top: 2px; left: calc(50% + 9px); padding: 3px 5px }
+.bottomnav .nav-item .nav-label { flex: none; max-width: 100% }
 
 /* Compose FAB (mobile) */
 .fab {
@@ -524,6 +539,12 @@ input:focus, textarea:focus { border-color: var(--epix-focus); outline: none }
 .row-actions { display: none; flex: none; gap: 2px; align-items: center }
 .thread-row:hover .row-actions { display: flex }
 .thread-row:hover .row-time { display: none }
+.outbox .thread-row:hover { text-decoration: none }
+.outbox .thread-row:hover .row-time { display: inline }
+.outbox .row-send-state {
+	margin-left: 0; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 500;
+	color: var(--epix-accent-text); background-color: var(--epix-surface-2)
+}
 @media (hover: none) {
 	.thread-row .row-actions { display: none !important }
 	.thread-row:hover .row-time { display: inline }
@@ -812,7 +833,7 @@ input:focus, textarea:focus { border-color: var(--epix-focus); outline: none }
 	#App { grid-template-columns: 72px minmax(0, 1fr) }
 	.rail { padding-left: 8px; padding-right: 8px }
 	.rail-logo .logo-text, .rail-compose .rail-compose-label, .nav-label,
-	.rail-account-info { display: none }
+	.rail-account-info, .rail-outbox-note .sync-status { display: none }
 	.nav-item { justify-content: center }
 	.nav-item .badge { position: absolute; top: 4px; right: 4px; padding: 3px 5px; font-size: 10px }
 	.rail-compose .icon { margin-right: 0 }
@@ -844,6 +865,19 @@ input:focus, textarea:focus { border-color: var(--epix-focus); outline: none }
 	/* keep the head clear of the wrapper fixbutton (floats top-right) */
 	.composer-head { padding-right: 88px }
 	.row-snippet .subject { max-width: 40% }
+}
+
+/* Keep a recipient visible alongside long times and translated states. */
+@media only screen and (max-width: 480px) {
+	.outbox .row-main {
+		display: grid; grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas: "name time" "summary summary" "state state"; gap: 4px 8px
+	}
+	.outbox .row-top { display: contents }
+	.outbox .participants { grid-area: name }
+	.outbox .row-time { grid-area: time }
+	.outbox .row-snippet { grid-area: summary; margin: 0 }
+	.outbox .row-send-state { grid-area: state; justify-self: start; white-space: normal }
 }
 
 @media (pointer: coarse) {

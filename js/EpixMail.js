@@ -110,7 +110,7 @@
       var folders = {
         "": "inbox", "Inbox": "inbox", "Main": "inbox",
         "Starred": "starred", "Archived": "archived",
-        "Junk": "junk", "Sent": "sent"
+        "Junk": "junk", "Sent": "sent", "Outbox": "outbox"
       };
       if (page === "Thread" && this.params.urls[1]) {
         this.view = "thread";

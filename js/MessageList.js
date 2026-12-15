@@ -60,6 +60,10 @@
 
     handleMoreClick() {
       var store = Page.thread_store;
+      if (this.folder === "outbox") {
+        store.loadOutbox(true);
+        return false;
+      }
       store.nolimit = true;
       store.invalidate();
       store.load("noanim");
@@ -82,6 +86,7 @@
       if (this.folder === "archived") return _("Archived conversations live here");
       if (this.folder === "junk") return _("Nothing here. Marking a sender as spam moves their mail here.");
       if (this.folder === "sent") return _("Messages you send appear here");
+      if (this.folder === "outbox") return _("Your Outbox is empty");
       return _("No conversations yet");
     }
 
@@ -108,6 +113,7 @@
       else if (this.folder === "archived") classes["icon-archive"] = true;
       else if (this.folder === "junk") classes["icon-junk"] = true;
       else if (this.folder === "sent") classes["icon-sent"] = true;
+      else if (this.folder === "outbox") classes["icon-outbox"] = true;
       else classes["icon-inbox"] = true;
       return classes;
     }
@@ -115,6 +121,7 @@
     render() {
       var store = Page.thread_store;
       var rows = this.applySearch(this.getRows());
+      var outbox = this.folder === "outbox";
       this.syncMessages(rows);
       if (this.messages.length > 0) {
         return h("div.MessageList", {key: this.folder},
@@ -123,17 +130,20 @@
           }).concat([
             h("a.more", {
               href: "#More",
-              classes: {visible: store.has_more[this.folder], loading: store.loading},
+              classes: {
+                visible: outbox ? store.outbox_more : store.has_more[this.folder],
+                loading: outbox ? !!store.outbox_request : store.loading
+              },
               onclick: this.handleMoreClick
             }, _("Load more"))
           ])
         );
       }
-      if (store.loading && !store.loaded) {
+      if (outbox ? !store.outbox_loaded : store.loading && !store.loaded) {
         return h("div.MessageList", {key: this.folder}, [
           h("div.list-empty.loading", [
             h("span.spinner"),
-            h("div.empty-title", _("Decrypting your mailbox..."))
+            h("div.empty-title", outbox ? _("Loading Outbox…") : _("Decrypting your mailbox..."))
           ])
         ]);
       }

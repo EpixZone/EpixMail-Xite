@@ -10,6 +10,7 @@ function fixture(master = true) {
   const commands = [];
   const timers = new Set();
   const Page = {
+    user: {session: null},
     local_storage: {notifications: master, desktop_notifications: false},
     projector: {scheduleRender() {}},
     saves: 0, previews: 0,

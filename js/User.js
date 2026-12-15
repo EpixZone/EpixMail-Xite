@@ -15,6 +15,7 @@
       this.publickey = null; // truthy once this identity's key bundle is published
       this.my_xid = null;
       this.session = null; // last channelSessionInfo
+      this.session_request = 0;
       this.inited = false;
       this.loading = false;
       this._resolved = false;
@@ -78,11 +79,27 @@
 
     // Forget everything tied to the previous identity (an account switch).
     resetIdentity() {
+      this.session_request++;
       this.my_xid = null;
       this.session = null;
       this.publickey = null;
       this.inited = false;
       if (this._setup_poll) { clearTimeout(this._setup_poll); this._setup_poll = null; }
+      if (this._outbox_poll) { clearTimeout(this._outbox_poll); this._outbox_poll = null; }
+    }
+
+    outbox() {
+      return (this.session && this.session.identity && this.session.identity.outbox) || {};
+    }
+
+    // A peer can acknowledge a record without a site event. While there
+    // is work, update both the badge and the open folder or conversation.
+    pollOutbox() {
+      if (this._outbox_poll) return;
+      this._outbox_poll = setTimeout(() => {
+        this._outbox_poll = null;
+        this.onSiteInfo(null);
+      }, 20000);
     }
 
     _resolveOnce(v) {
@@ -94,9 +111,15 @@
 
     // Called after siteInfo: pull channel session state from the node.
     onSiteInfo(site_info, cb) {
+      const request = ++this.session_request;
       Page.channel
         .sessionInfo()
         .then((info) => {
+          if (request !== this.session_request) {
+            if (cb) cb(null);
+            return;
+          }
+          const previous = this.outbox();
           this.session = info;
           this.my_xid = null;
           var setup = info && info.identity && info.identity.setup;
@@ -114,20 +137,35 @@
               this.onSiteInfo(null);
             }, 3000);
           }
-          // While messages sit in the durable outbox, poll so the "waiting
-          // to go out" line clears promptly even when a message goes out
-          // with no accompanying site event.
-          var outbox = (info && info.identity && info.identity.outbox) || {};
-          if (info && (info.outbox_pending > 0 || outbox.waiting_bundle > 0) && !this._outbox_poll) {
-            this._outbox_poll = setTimeout(() => {
-              this._outbox_poll = null;
-              this.onSiteInfo(null);
-            }, 20000);
+          const outbox = this.outbox();
+          const folder = Page.view === "list" && Page.message_lists.active.folder;
+          if (folder === "outbox") {
+            Page.thread_store.loadOutbox();
+          } else if ((folder === "sent" || Page.view === "thread") &&
+              previous.pending_messages !== undefined &&
+              (outbox.pending_messages !== previous.pending_messages ||
+               outbox.waiting_bundle !== previous.waiting_bundle)) {
+            Page.thread_store.load("noanim");
+          }
+          if (info && (info.outbox_pending > 0 || outbox.waiting_bundle > 0 ||
+              outbox.pending_messages > 0 || outbox.device_sync > 0 || folder === "outbox")) {
+            this.pollOutbox();
           }
           if (cb) cb(info);
           Page.projector.scheduleRender();
         })
         .catch((e) => {
+          if (request !== this.session_request) {
+            if (cb) cb(null);
+            return;
+          }
+          if (Page.view === "list" && Page.message_lists.active.folder === "outbox") {
+            Page.thread_store.outbox_error = true;
+            Page.projector.scheduleRender();
+            this.pollOutbox();
+          } else if (this.outbox().pending_messages || this.outbox().device_sync) {
+            this.pollOutbox();
+          }
           this.inited = true;
           this._resolveOnce(false);
           if (cb) cb(null);

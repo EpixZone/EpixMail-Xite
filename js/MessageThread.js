@@ -17,6 +17,7 @@
       this._body_renderers = {};
       this._send_actions = {};
       this.setNode = this.setNode.bind(this);
+      this.revealNode = this.revealNode.bind(this);
       this.handleBackClick = this.handleBackClick.bind(this);
       this.handleExpandClick = this.handleExpandClick.bind(this);
       this.handleStarClick = this.handleStarClick.bind(this);
@@ -46,8 +47,21 @@
       // Re-evaluate the mark-read guard on every open, so reopening a thread
       // that was manually marked unread (same conv, same count) marks it read.
       this.marked_read = null;
+      this.pending_target = null;
       this.conv_id = conv_id;
       Page.thread_store.load();
+    }
+
+    // An older queued reply can sit inside a collapsed part of the thread.
+    revealPending(msg_id) {
+      this.pending_target = msg_id;
+      this.expanded = true;
+      Page.projector.scheduleRender();
+    }
+
+    revealNode(node) {
+      this.pending_target = null;
+      node.scrollIntoView({block: "center"});
     }
 
     getThread() {
@@ -209,10 +223,11 @@
     renderSendState(msg) {
       var waiting = msg.waiting || [];
       var unsent = msg.unsent || [];
-      if (!waiting.length && !unsent.length) return null;
+      if (!msg.queued && !waiting.length && !unsent.length) return null;
       var actions = this.getSendActions(msg);
       var names = (list) => list.map(this.displayXid).join(", ");
       return h("div.thread-message-state", [
+        msg.queued ? h("div.state-line", {key: "queued"}, _("Queued for delivery")) : null,
         waiting.length ? h("div.state-line", {key: "waiting"}, [
           _("Waiting for") + " " + names(waiting) + ". ",
           _("Their keys have expired. This message is sent when they publish new ones."),
@@ -231,7 +246,10 @@
       var from = Crypto.normalizeXid(msg.from_xid);
       var is_mine = from === my_xid;
       var renderBody = this.getBodyRenderer(msg);
-      return h("div.thread-message", {key: "tm-" + msg.msg_id, classes: {mine: is_mine}}, [
+      return h("div.thread-message", {
+        key: "tm-" + msg.msg_id, classes: {mine: is_mine},
+        afterCreate: msg.msg_id === this.pending_target ? this.revealNode : undefined
+      }, [
         Page.renderXidAvatar(from, 36),
         h("div.thread-message-main", [
           h("div.thread-message-head", [
