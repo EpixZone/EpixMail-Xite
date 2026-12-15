@@ -11,10 +11,11 @@
       this.reply_body = "";
       this.sending = false;
       this.just_sent = false;
-      this.sent_delivery = null;
+      this.sent_note = null;
       this.marked_read = null;
       this.node = null;
       this._body_renderers = {};
+      this._send_actions = {};
       this.setNode = this.setNode.bind(this);
       this.handleBackClick = this.handleBackClick.bind(this);
       this.handleExpandClick = this.handleExpandClick.bind(this);
@@ -39,6 +40,7 @@
         this.sending = false;
         this.just_sent = false;
         this._body_renderers = {};
+        this._send_actions = {};
         this._tried_nolimit = false;
       }
       // Re-evaluate the mark-read guard on every open, so reopening a thread
@@ -143,13 +145,13 @@
         if (res) {
           this.reply_body = "";
           this.just_sent = true;
-          this.sent_delivery = res.delivery || null;
+          this.sent_note = Page.user.sentNoteText(res);
           Page.user.onSiteInfo(null); // refresh the queued-for-delivery count
           setTimeout(() => {
             this.just_sent = false;
-            this.sent_delivery = null;
+            this.sent_note = null;
             Page.projector.scheduleRender();
-          }, 3000);
+          }, res.waiting && res.waiting.length ? 6000 : 3000);
           // The node never echoes our own file_done: refresh explicitly
           Page.thread_store.invalidate();
           Page.thread_store.load("noanim");
@@ -175,6 +177,55 @@
       return this._body_renderers[key];
     }
 
+    // The two actions of one of my messages that did not reach everyone.
+    // maquette wants the same handler on every render, so they are kept per
+    // message.
+    getSendActions(msg) {
+      var key = msg.msg_id;
+      if (!this._send_actions[key]) {
+        var run = (call) => () => {
+          call(msg.msg_id)
+            .catch((e) => {
+              Page.cmd("wrapperNotification", ["error", (e && e.message) || String(e)]);
+            })
+            .then(() => {
+              Page.user.onSiteInfo(null);
+              Page.thread_store.invalidate();
+              Page.thread_store.load("noanim");
+            });
+          return false;
+        };
+        this._send_actions[key] = {
+          again: run((id) => Page.channel.sendAgain(id)),
+          stop: run((id) => Page.channel.waitingCancel(id))
+        };
+      }
+      return this._send_actions[key];
+    }
+
+    // What is known about one of my messages that did not reach everyone:
+    // who it waits for, and who it was not sent to. Nothing here, or anywhere
+    // else, says that a recipient got a message: the node cannot know that.
+    renderSendState(msg) {
+      var waiting = msg.waiting || [];
+      var unsent = msg.unsent || [];
+      if (!waiting.length && !unsent.length) return null;
+      var actions = this.getSendActions(msg);
+      var names = (list) => list.map(this.displayXid).join(", ");
+      return h("div.thread-message-state", [
+        waiting.length ? h("div.state-line", {key: "waiting"}, [
+          _("Waiting for") + " " + names(waiting) + ". ",
+          _("Their keys have expired. This message is sent when they publish new ones."),
+          " ",
+          h("a", {href: "#StopWaiting", onclick: actions.stop}, _("Stop waiting"))
+        ]) : null,
+        unsent.length ? h("div.state-line.unsent", {key: "unsent"}, [
+          _("Not sent to") + " " + names(unsent) + ". ",
+          h("a", {href: "#SendAgain", onclick: actions.again}, _("Send again"))
+        ]) : null
+      ]);
+    }
+
     renderThreadMessage(msg) {
       var my_xid = Crypto.normalizeXid(Page.user.getMyXid());
       var from = Crypto.normalizeXid(msg.from_xid);
@@ -187,7 +238,8 @@
             h("span.sender", {style: "color: " + Text.toColor(from)}, is_mine ? _("me") : this.displayXid(from)),
             h("span.msg-time", {title: Time.date(msg.date_added, "full")}, Time.since(msg.date_added))
           ]),
-          h("div.thread-message-body", {afterCreate: renderBody, updateAnimation: renderBody}, [msg.body])
+          h("div.thread-message-body", {afterCreate: renderBody, updateAnimation: renderBody}, [msg.body]),
+          is_mine ? this.renderSendState(msg) : null
         ])
       ]);
     }
@@ -293,9 +345,7 @@
           h("div.reply-to", [
             h("span.icon.icon-reply"),
             this.just_sent
-              ? h("span.reply-sent-note", this.sent_delivery === "queued"
-                  ? _("Sent - queued for delivery")
-                  : _("Message sent!"))
+              ? h("span.reply-sent-note", this.sent_note || _("Message sent!"))
               : h("span", _("Reply to") + " " + (others.length ? names.slice(0, -1).join(", ") : _("me")))
           ]),
           h("textarea.reply-body", {

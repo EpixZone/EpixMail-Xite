@@ -1,7 +1,7 @@
 (function() {
 
   // Onboarding banner shown above the (empty) inbox until this xite acts as
-  // an xID whose channel keys are published in the hub. Two steps: connect
+  // an xID whose channel keys are published. Two steps: connect
   // your xID, then the node publishes your keys (no click needed; it runs the
   // moment an identity is linked and retries by itself).
   class StartScreen {
@@ -22,7 +22,7 @@
 
     getStatus(state) {
       if (state.loading) return _("Loading your identity...");
-      if (state.pending) return _("Publishing your keys to the channel hub...");
+      if (state.pending) return _("Publishing your keys...");
       if (Page.site_info && Page.site_info.bad_files > 0 && Page.site_info.workers > 0) {
         return _("Syncing encrypted mailboxes...");
       }

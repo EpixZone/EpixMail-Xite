@@ -14,7 +14,6 @@
       this.data = {}; // kept for callers that read Page.user.data
       this.publickey = null; // truthy once this identity's key bundle is published
       this.my_xid = null;
-      this.my_user_dir = null;
       this.session = null; // last channelSessionInfo
       this.inited = false;
       this.loading = false;
@@ -25,13 +24,6 @@
         this.inited = true;
         Page.projector.scheduleRender();
       });
-    }
-
-    getInnerPath(file_name) {
-      if (!file_name) file_name = "data.json";
-      var dir =
-        this.my_user_dir || Page.site_info.xid_directory || Page.site_info.auth_address;
-      return "data/users/" + dir + "/" + file_name;
     }
 
     // The bare xID name (no TLD) this xite currently acts as, from the node's
@@ -59,6 +51,26 @@
       return !!setup && (setup.state === "pending" || setup.state === "keys");
     }
 
+    // Why this computer has stopped publishing keys for the identity:
+    // "other_computer" (another computer uses it and the user has not chosen
+    // yet), "retired" (the user chose the other computer), or null.
+    setupHold() {
+      var setup = this.session && this.session.identity && this.session.identity.setup;
+      return setup && setup.state === "hold" ? (setup.hold || "other_computer") : null;
+    }
+
+    // Run one of the two answers to a hold, then refresh the session.
+    answerHold(use_this_computer) {
+      var answer = use_this_computer
+        ? Page.channel.identityUseThisComputer()
+        : Page.channel.identityRetire();
+      answer
+        .then(() => this.onSiteInfo(null))
+        .catch((e) => {
+          Page.cmd("wrapperNotification", ["error", (e && e.message) || String(e)]);
+        });
+    }
+
     setupError() {
       var setup = this.session && this.session.identity && this.session.identity.setup;
       return setup && setup.state === "failed" ? (setup.error || _("Setup failed")) : null;
@@ -67,18 +79,10 @@
     // Forget everything tied to the previous identity (an account switch).
     resetIdentity() {
       this.my_xid = null;
-      this.my_user_dir = null;
       this.session = null;
       this.publickey = null;
       this.inited = false;
       if (this._setup_poll) { clearTimeout(this._setup_poll); this._setup_poll = null; }
-    }
-
-    getMyXidDir() {
-      return (
-        this.my_user_dir ||
-        (Page.site_info && (Page.site_info.xid_directory || Page.site_info.auth_address))
-      );
     }
 
     _resolveOnce(v) {
@@ -90,7 +94,6 @@
 
     // Called after siteInfo: pull channel session state from the node.
     onSiteInfo(site_info, cb) {
-      if (site_info) this.my_user_dir = site_info.xid_directory;
       Page.channel
         .sessionInfo()
         .then((info) => {
@@ -103,18 +106,19 @@
               : null;
           this.inited = true;
           this._resolveOnce(true);
-          // While the node is still publishing this identity's keys into the
-          // hub, poll so the banner flips to the inbox the moment it lands.
+          // While the node is still publishing this identity's keys, poll so
+          // the banner flips to the inbox the moment they land.
           if (this.setupPending() && !this._setup_poll) {
             this._setup_poll = setTimeout(() => {
               this._setup_poll = null;
               this.onSiteInfo(null);
             }, 3000);
           }
-          // While messages sit in the durable outbox, poll so the "queued
-          // for delivery" indicator drains promptly even when delivery
-          // happens with no accompanying site event.
-          if (info && info.outbox_pending > 0 && !this._outbox_poll) {
+          // While messages sit in the durable outbox, poll so the "waiting
+          // to go out" line clears promptly even when a message goes out
+          // with no accompanying site event.
+          var outbox = (info && info.identity && info.identity.outbox) || {};
+          if (info && (info.outbox_pending > 0 || outbox.waiting_bundle > 0) && !this._outbox_poll) {
             this._outbox_poll = setTimeout(() => {
               this._outbox_poll = null;
               this.onSiteInfo(null);
@@ -167,6 +171,24 @@
           Page.cmd("wrapperNotification", ["error", this.sendErrorText(e)]);
           if (cb) cb(false, e);
         });
+    }
+
+    // The line shown right after a send, from the node's answer. It says
+    // what the node knows: the message went to another node, waits to go
+    // out, or waits for a recipient's keys. It never says a recipient got it.
+    sentNoteText(res) {
+      var short = (names) => names.map((name) => name.replace(/\.[^.]+$/, "")).join(", ");
+      var waiting = (res && res.waiting) || [];
+      if (res && res.delivery === "waiting") {
+        return _("Saved - waiting for the keys of") + " " + short(waiting);
+      }
+      var text = res && res.delivery === "queued"
+        ? _("Saved - waiting to go out")
+        : _("Message sent!");
+      if (waiting.length) {
+        text += " " + _("Still waiting for the keys of") + " " + short(waiting);
+      }
+      return text;
     }
 
     // Plain wording for errors a user can act on; anything else as the node said it.
