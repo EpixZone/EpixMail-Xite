@@ -13,7 +13,9 @@
     handleInput(e) {
       var value = e.target.value;
       this.message_lists.search_query = value;
-      if (value && !Page.thread_store.nolimit) {
+      if (value && this.message_lists.active.folder === "outbox") {
+        if (!Page.thread_store.outbox_all) Page.thread_store.loadOutbox(true);
+      } else if (value && !Page.thread_store.nolimit) {
         // Search the whole mailbox, not just the first page of threads
         Page.thread_store.nolimit = true;
         Page.thread_store.invalidate();

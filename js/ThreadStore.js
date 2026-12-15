@@ -17,6 +17,7 @@
       this.load = this.load.bind(this);
       this.threads = [];
       this.sent_rows = [];
+      this.resetOutbox();
       this.loaded = false;
       this.loading = false;
       this.pending = false;
@@ -44,6 +45,7 @@
       this._junk = {};
       this.threads = [];
       this.sent_rows = [];
+      this.resetOutbox();
       this.loaded = false;
       this.loading = false;
       this.pending = false;
@@ -96,10 +98,10 @@
     // Sent: one flat row per message I wrote, from the node's private index
     // (`channelSent`). Same shape the row renderer expects for
     // folder === "sent": immutable key, members, subject, body, date_added.
-    _mapSent(m) {
+    _mapSent(m, folder = "sent") {
       var members = this._members(m);
       return {
-        key: "sent-" + m.msg_id,
+        key: folder + "-" + m.msg_id,
         msg_id: m.msg_id,
         conv_id: m.conv_id,
         members: members,
@@ -107,36 +109,77 @@
         body: m.body || "",
         from_xid: Page.user.getMyXid(),
         date_added: m.sent_ms || 0,
+        queued: !!m.queued,
         waiting: m.waiting || [],
         unsent: m.unsent || [],
         thread_count: 1,
         starred: false,
         unread: 0,
-        folder: "sent",
+        folder: folder,
         thread_messages: null,
       };
     }
 
-    async _readPages(read, all, gen) {
+    resetOutbox() {
+      this.outbox_request = null;
+      this.outbox_rows = [];
+      this.outbox_error = false;
+      this.outbox_loaded = false;
+      this.outbox_all = false;
+      this.outbox_more = false;
+    }
+
+    // Read only this folder when the delivery count changes. Do not page
+    // through Sent or let an older response restore another identity's mail.
+    async loadOutbox(all = false) {
+      const count = Page.user.outbox().pending_messages;
+      if (!count) {
+        this.resetOutbox();
+        this.outbox_loaded = true;
+        return;
+      }
+      const request = {};
+      this.outbox_request = request;
+      this.outbox_all = this.outbox_all || all || !!Page.message_lists.search_query;
+      this.outbox_error = false;
+      try {
+        const rows = await this._readPages(
+          (offset, limit) => Page.channel.outbox(offset, limit),
+          this.outbox_all, () => this.outbox_request === request
+        );
+        if (this.outbox_request !== request) return;
+        this.outbox_rows = rows.map((m) => this._mapSent(m, "outbox"));
+        this.outbox_more = !this.outbox_all && rows.length === this.conv_limit && count > rows.length;
+        this.outbox_loaded = true;
+      } catch (error) {
+        if (this.outbox_request !== request) return;
+        this.outbox_error = true;
+      }
+      this.outbox_request = null;
+      Page.projector.scheduleRender();
+    }
+
+    async _readPages(read, all, current) {
       const limit = this.conv_limit;
       const rows = [];
       for (;;) {
         const page = await read(rows.length, limit);
         rows.push(...page);
-        if (!all || page.length < limit || gen !== this.gen) return rows;
+        if (!all || page.length < limit || !current()) return rows;
       }
     }
 
     load(mode, cb) {
       const gen = ++this.gen;
+      const current = () => this.gen === gen;
       const all = this.nolimit;
       const folder = (name) => (offset, limit) => Page.channel.threads(name, offset, limit);
       this.loading = true;
       // The node's "all" folder excludes archived conversations.
       Promise.all([
-        this._readPages(folder("all"), all, gen),
-        this._readPages(folder("archived"), all, gen),
-        this._readPages((offset, limit) => Page.channel.sent(offset, limit), all, gen)
+        this._readPages(folder("all"), all, current),
+        this._readPages(folder("archived"), all, current),
+        this._readPages((offset, limit) => Page.channel.sent(offset, limit), all, current)
       ])
         .then(([inbox, archived, sent]) => {
           if (gen !== this.gen) return;
@@ -184,6 +227,7 @@
               body: m.body || "",
               date_added: m.sent_ms || 0,
               seq: 0,
+              queued: !!m.queued,
               // Names one of my messages waits for, or did not reach.
               waiting: m.waiting || [],
               unsent: m.unsent || [],

@@ -7,7 +7,7 @@ Encrypted peer-to-peer mail on [EpixNet](https://epixnet.io), with a Gmail-style
 - Message encryption through the EpixNet node’s channel API
 - Group conversations: send to many recipients, replies go to every member (reply-all), the whole thread is readable by the whole group
 - Gmail-style layout: conversation list, thread view with inline reply, folders
-- Folders: Inbox (unread badge), Starred, Archived, Junk, Sent
+- Folders include Inbox, Starred, Archived, Junk, Sent and Outbox
 - Junk: mark a sender as spam and their current and future conversations move to Junk
 - Search over the connected node’s decrypted mail index (subject, body, participants)
 - Contacts page with per-person message button and spam toggle
@@ -39,7 +39,7 @@ epix1pvta40a8d944w3npr9ztqrfh3wec53hh2je4fa/
 │   ├── Message.js         # Conversation list row
 │   ├── MessageList.js     # Generic folder view (full reconcile by key)
 │   ├── MessageListThreads.js  # Inbox/Starred/Archived/Junk filters
-│   ├── MessageListSent.js # Flat sent view
+│   ├── MessageListSent.js # Sent and Outbox views
 │   ├── MessageLists.js    # Folder registry + search state
 │   ├── MessageThread.js   # Thread view with inline reply-all
 │   ├── MessageCreate.js   # Compose modal with recipient chips
@@ -82,6 +82,21 @@ The application does not provide a guarantee of anonymity or delivery.
 - EpixFrame WebSocket bridge
 - Channel encryption and storage via the EpixNet node
 - All JS wrapped in IIFEs
+
+## Outbox
+
+Open **Outbox** below **Sent** to see your pending messages. The badge
+counts each message once, even when it goes to multiple devices or waits
+for several people's keys. Select a message to open its conversation.
+When a message needs to be sent again, open it in **Sent**.
+
+Mail shows linked-device sync separately. Sync copies and automatic key
+updates never increase the badge. A message leaves Outbox when a peer
+stores the outgoing records and no recipients are still waiting for keys,
+or when sending stops. This does not confirm that anyone read it.
+
+The folder requires a node that supports `channelOutbox`. On older nodes
+Mail links to Sent and explains why a separate count is unavailable.
 
 ## Background alerts on Android and iOS
 

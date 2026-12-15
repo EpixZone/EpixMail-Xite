@@ -9,6 +9,7 @@
       this.archived = new MessageListThreads(this, "archived", "Archived");
       this.junk = new MessageListThreads(this, "junk", "Junk");
       this.sent = new MessageListSent(this, "sent", "Sent");
+      this.outbox = new MessageListOutbox(this, "outbox", "Outbox");
       this.active = this.inbox;
       this.search_query = "";
       this.search_bar = new SearchBar(this);
@@ -16,7 +17,14 @@
 
     setActive(name) {
       this.active = this[name] || this.inbox;
-      Page.thread_store.load();
+      // Ask for a fresh count when opening Outbox, even if the previous
+      // count was zero and nothing was polling.
+      if (this.active === this.outbox) {
+        Page.thread_store.resetOutbox();
+        Page.user.onSiteInfo(null);
+      } else {
+        Page.thread_store.load();
+      }
       Page.projector.scheduleRender();
       return this.active;
     }

@@ -45,8 +45,10 @@
     //  identity: null | {auth, xid, enabled,
     //  setup: {state, hold, error, attempts, next_retry_ms, published_path,
     //  published_peers}, key_bundle_published, unread, outbox_pending,
-    //  outbox_error, outbox: {queued, parked, failed, waiting_bundle, error,
-    //  next_attempt_ms}}, identities: [{auth, xid, enabled, state, unread}]}.
+    //  outbox_error, outbox: {queued, pending_messages, device_sync, parked,
+    //  failed, waiting_bundle, error, next_attempt_ms}}, identities: [...]}.
+    // Only pending_messages counts distinct Outbox entries. Older nodes
+    // combine outgoing mail, sync copies and automatic controls in queued.
     // `outbox` comes from nodes after 0.7.0: `queued` counts records no other
     // node has stored yet, `failed` my messages that did not reach a
     // recipient, `waiting_bundle` my messages that wait for a recipient's keys.
@@ -111,6 +113,17 @@
       return this._cmd("channelSent", [
         { offset: offset || 0, limit: limit || 50, app: "mail" },
       ]).then((r) => (r && r.messages) || []);
+    }
+
+    // The node filters by pending delivery before paging. The first page of
+    // Sent can contain no queued messages even when the Outbox is nonempty.
+    outbox(offset, limit) {
+      return this._cmd("channelOutbox", [
+        { offset: offset || 0, limit: limit || 50, app: "mail" },
+      ]).then((r) => {
+        if (!r || !Array.isArray(r.messages)) throw new Error("Invalid Outbox response");
+        return r.messages;
+      });
     }
 
     // {messages: [...]} oldest-first for one conversation. One of my own

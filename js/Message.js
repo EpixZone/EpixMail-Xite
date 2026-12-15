@@ -19,8 +19,12 @@
     }
 
     isThreadRead() {
-      if (this.row.folder === "sent") return true;
+      if (this.isOutgoing()) return true;
       return Page.thread_store.isThreadRead(this.row);
+    }
+
+    isOutgoing() {
+      return this.row.folder === "sent" || this.row.folder === "outbox";
     }
 
     displayXid(name) {
@@ -47,7 +51,7 @@
         seen[xid] = true;
         names.push(xid === my_xid ? _("me") : this.displayXid(xid));
       };
-      if (this.row.folder === "sent") {
+      if (this.isOutgoing()) {
         var members = this.row.members || [];
         for (var i = 0; i < members.length; i++) {
           if (members[i] !== my_xid) add(members[i]);
@@ -82,11 +86,15 @@
     }
 
     handleListClick(e) {
-      if (this.row.folder !== "sent") {
+      if (!this.isOutgoing()) {
         Page.thread_store.markThreadRead(this.row);
         this.read = true;
       }
       Page.navigate("?Thread/" + this.row.conv_id);
+      if (this.row.folder === "outbox") {
+        // Keep the local message ID out of the URL and browser history.
+        Page.message_thread.revealPending(this.row.msg_id);
+      }
       return false;
     }
 
@@ -132,6 +140,7 @@
     }
 
     renderActions() {
+      if (this.row.folder === "outbox") return null;
       if (this.row.folder === "sent") {
         return h("div.row-actions", [
           h("a.icon.icon-trash", {href: "#Delete", title: _("Delete"), onclick: this.handleDeleteClick})
@@ -166,24 +175,30 @@
     // view has the names and the actions.
     renderSendState() {
       var row = this.row;
-      if (row.unsent && row.unsent.length) {
+      if (row.folder !== "outbox" && row.unsent && row.unsent.length) {
         return h("span.row-send-state.unsent", {key: "unsent"}, _("Not sent to everyone"));
       }
       if (row.waiting && row.waiting.length) {
         return h("span.row-send-state", {key: "waiting"}, _("Waiting for keys"));
+      }
+      if (row.queued) {
+        return h("span.row-send-state", {key: "queued"}, _("Queued"));
       }
       return null;
     }
 
     renderList() {
       var row = this.row;
-      var is_sent_row = row.folder === "sent";
+      var is_sent_row = this.isOutgoing();
       var unread = !is_sent_row && !this.read;
-      return h("div.thread-row", {
+      var pending = row.folder === "outbox";
+      return h(pending ? "a.thread-row" : "div.thread-row", {
         key: this.key,
+        href: pending ? "?Thread/" + row.conv_id : undefined,
         disableAnimation: row.disable_animation,
-        enterAnimation: Animation.slideDown,
-        exitAnimation: Animation.slideUp,
+        // Acknowledged mail must disappear even with transitions disabled.
+        enterAnimation: pending ? undefined : Animation.slideDown,
+        exitAnimation: pending ? undefined : Animation.slideUp,
         onclick: this.handleListClick,
         classes: {unread: unread, active: this.active}
       }, [
