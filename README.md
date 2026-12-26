@@ -60,6 +60,10 @@ epix1pvta40a8d944w3npr9ztqrfh3wec53hh2je4fa/
 handles message encryption, decryption, indexing, and search. This replaces the
 legacy per-user mail-file architecture described in earlier versions of this README.
 
+The inbox listens for `channelEvent` and reads the private channel index
+again when the wrapper reconnects. EpixFrame's `watchDbQuery` reads shared
+Xite tables. Mail keeps conversation and identity data out of those queries.
+
 Each device displays the messages in its own channel index. The node stores a
 sent message on the sending device and delivers it to the recipient's linked
 devices. A second device linked to the sender can therefore show the incoming
@@ -111,6 +115,12 @@ This grant applies to the current mail xite on this device. Turning off
 master switch back on leaves background alerts off until you approve
 them again. **Browser pop-ups** apply while Mail is open and can include
 a preview. Desktop and older nodes keep their existing pop-up controls.
+
+## Tests
+
+Run `node --test .github/tests/*.test.cjs` for the unit tests. With Playwright
+and Chromium installed, run `node --test .github/tests/private-channel.browser.cjs`
+to check incoming mail, identity filtering and reconnects using sample data.
 
 ## Release steps (site owner)
 
