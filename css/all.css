@@ -340,6 +340,8 @@ input:focus, textarea:focus { border-color: var(--epix-focus); outline: none }
 	background-color: var(--epix-surface-2); background-size: cover; background-position: center;
 	vertical-align: middle
 }
+.avatar > img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover }
+.avatar[data-avatar-missing] > img { display: none }
 .avatar[data-avatar-missing]::before { content: attr(data-avatar-initial) }
 .avatar[data-avatar-missing] { background-color: var(--epix-accent) }
 .avatar.letter, .avatar[data-avatar-missing] {

@@ -7,6 +7,23 @@
     EpixAvatar.bind(element, element.getAttribute("data-avatar-url"), Number(element.getAttribute("data-avatar-size")), {background: true});
   }
 
+  function bindLockrPhoto(image, options, selector, props) {
+    EpixAvatar.bind(image, props.key, Number(props["data-avatar-size"]));
+  }
+
+  function updatePhotoFallback(event) {
+    var avatar = event.target.parentElement;
+    if (avatar) avatar.toggleAttribute("data-avatar-missing", event.type === "error");
+  }
+
+  function lockrPhoto(url, size) {
+    return h("img", {
+      key: url, alt: "", "data-avatar-size": String(size),
+      afterCreate: bindLockrPhoto, afterUpdate: bindLockrPhoto,
+      onerror: updatePhotoFallback, onload: updatePhotoFallback
+    });
+  }
+
   class EpixMail extends EpixFrame {
     init() {
       this.params = {};
@@ -217,6 +234,12 @@
       var avatar = profile && profile.avatar;
       var name = xid ? xid.replace(/\.[^.]+$/, "") : "?";
       var initial = (name.charAt(0) || "?").toUpperCase();
+      if (avatar && EpixAvatar.isLockr(avatar)) {
+        // Keep each group member and revision separate from earlier background bindings.
+        return h("span.avatar", {
+          key: xid + ":" + avatar, "data-avatar-initial": initial
+        }, [lockrPhoto(avatar, size)]);
+      }
       return h("span.avatar", {
         key: xid || "?",
         classes: {letter: !avatar},
