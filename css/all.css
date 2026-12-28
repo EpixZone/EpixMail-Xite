@@ -340,7 +340,9 @@ input:focus, textarea:focus { border-color: var(--epix-focus); outline: none }
 	background-color: var(--epix-surface-2); background-size: cover; background-position: center;
 	vertical-align: middle
 }
-.avatar.letter {
+.avatar[data-avatar-missing]::before { content: attr(data-avatar-initial) }
+.avatar[data-avatar-missing] { background-color: var(--epix-accent) }
+.avatar.letter, .avatar[data-avatar-missing] {
 	display: inline-flex; align-items: center; justify-content: center;
 	color: #FEFEFE; font-weight: 700; font-size: 16px
 }

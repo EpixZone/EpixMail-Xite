@@ -216,15 +216,17 @@
       var profile = this.xid_profiles[xid];
       var avatar = profile && profile.avatar;
       var name = xid ? xid.replace(/\.[^.]+$/, "") : "?";
+      var initial = (name.charAt(0) || "?").toUpperCase();
       return h("span.avatar", {
         key: xid || "?",
         classes: {letter: !avatar},
         styles: {"background-color": avatar ? "" : Text.toColor(xid || "")},
         "data-avatar-url": avatar || "",
+        "data-avatar-initial": initial,
         "data-avatar-size": String(size),
         afterCreate: bindAvatar,
         afterUpdate: bindAvatar
-      }, avatar ? [] : [(name.charAt(0) || "?").toUpperCase()]);
+      }, avatar ? [] : [initial]);
     }
 
     getLocalStorage() {

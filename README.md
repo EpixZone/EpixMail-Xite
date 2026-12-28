@@ -12,7 +12,7 @@ Encrypted peer-to-peer mail on [EpixNet](https://epixnet.io), with a Gmail-style
 - Search over the connected node’s decrypted mail index (subject, body, participants)
 - Contacts page with per-person message button and spam toggle
 - Live updates: new mail appears as it syncs, no refresh needed
-- xID identity integration (avatars and directory names come from the chain)
+- xID names and profile picture references from the chain
 - Markdown in message bodies
 - Deep link: `?to=<name>` opens the composer prefilled (used by the Epix Post profile Message button)
 - Responsive: desktop rail, icon rail on narrow windows, top bar + bottom nav + FAB on mobile; light and dark themes
@@ -75,6 +75,11 @@ setting is off by default in the current node source; do not assume that message
 content or local files are always encrypted at rest. Device access, recipients,
 and the operator of a remote node remain trust considerations. Encryption does
 not prevent a recipient from copying or sharing a message.
+
+When a contact with a public xID Lockr picture appears on screen, EpixNet
+requests that signed image on demand and can seed it to peers. Peers serving
+an image may see which picture was requested. If the picture is missing,
+Mail shows the contact's initial. Existing web avatars use their original hosts.
 
 xID integration and peer networking use supporting network infrastructure.
 The application does not provide a guarantee of anonymity or delivery.
