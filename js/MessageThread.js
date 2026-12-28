@@ -186,6 +186,7 @@
       if (!this._body_renderers[key]) {
         this._body_renderers[key] = function(node) {
           node.innerHTML = Text.renderMarked(msg.body, {"sanitize": true});
+          LockrViewer.mount(node);
         };
       }
       return this._body_renderers[key];

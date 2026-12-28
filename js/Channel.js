@@ -152,7 +152,8 @@
     // lists the recipients the message waits for. No value means that a
     // recipient got the message: the node cannot know that.
     send(recipients, subject, body, convId) {
-      const params = [recipients.map(normXid), subject || "", body || ""];
+      // Normalize typed and prefilled links before the node seals a new message or reply.
+      const params = [recipients.map(normXid), subject || "", LockrFile.portableText(body || "")];
       if (convId) params.push(convId);
       return this._cmd("channelSend", params);
     }

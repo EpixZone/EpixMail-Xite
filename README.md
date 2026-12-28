@@ -84,6 +84,31 @@ Mail shows the contact's initial. Existing web avatars use their original hosts.
 xID integration and peer networking use supporting network infrastructure.
 The application does not provide a guarantee of anonymity or delivery.
 
+## Share a file from Epix Lockr
+
+Paste a copied xID picture or Lockr file address into a message or reply.
+Mail converts the body link to `epix://` before encryption. The subject stays
+unchanged. Only opening a message can load its inline pictures. Mail keeps
+external Markdown images as text. Sharing a link does not give recipients
+access to an encrypted file.
+
+The reader uses their own EpixNet port. Signed xID pictures load on demand
+and stay pinned to the copied revision. Code examples and other URLs keep
+their original text.
+
+For other files, **Preview file** requests read permission for the source
+Lockr. After approval, the viewer checks the manifest, catalog and selected
+public file. It supports images, audio, video and PDFs. Use **Open in Lockr**
+for encrypted files. Sharing a link never shares decryption keys.
+
+`EpixFrame.links` handles portable URLs. The Xite uses `js/utils/LockrFile.js`
+to restrict conversion to pinned xID pictures and exact file shares.
+Include `lockr-worker.js` and `js/lib/lockr/` when signing a release.
+The worker, PDF viewer and PDF.js 6.5.438 bundles are adapted from
+[Epix Lockr](https://github.com/EpixZone/EpixLockr-Xite/tree/22896f067284696d2cb24b965dd330dcc81dd37f).
+The Mozilla Foundation's PDF.js bundles are covered by the
+[Apache 2.0 license](js/lib/lockr/vendor/pdf-LICENSE.txt).
+
 ## Tech stack
 
 - Vanilla ES6 JavaScript (no build step)

@@ -902,3 +902,28 @@ input:focus, textarea:focus { border-color: var(--epix-focus); outline: none }
 *::-webkit-scrollbar { width: 8px; height: 8px }
 *::-webkit-scrollbar-thumb { background-color: var(--epix-border-strong); border-radius: 999px }
 *::-webkit-scrollbar-track { background: transparent }
+
+/* A signed xID picture is inline. Other Lockr files need a preview request. */
+.lockr-picture {
+  display: block; max-width: 100%; height: auto; aspect-ratio: 1; margin: 8px 0;
+  border-radius: 8px; background: var(--epix-surface-2); object-fit: contain
+}
+.lockr-card {
+  display: grid; gap: 8px; max-width: 640px; margin: 12px 0; padding: 14px;
+  border-radius: 12px; border: 1px solid var(--epix-border);
+  background: var(--epix-surface-2); color: var(--epix-text); text-align: left;
+  grid-template-columns: minmax(0, 1fr); white-space: normal; overflow-wrap: anywhere
+}
+.lockr-title { font-weight: 600; unicode-bidi: isolate }
+.lockr-address { font-size: 12px; font-family: monospace; line-height: 1.5 }
+.lockr-actions, .lockr-viewer .pdf-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px }
+.lockr-link, .lockr-viewer .pdf-controls, .lockr-status { font-size: 13px; line-height: 1.5 }
+.lockr-status { color: var(--epix-text-mid) }
+.lockr-status:empty, .lockr-viewer:empty { display: none }
+.lockr-viewer video, .lockr-viewer img, .lockr-viewer audio {
+  display: block; margin: auto; max-width: 100%; max-height: 65vh; object-fit: contain
+}
+.lockr-viewer video, .lockr-viewer audio, .lockr-viewer canvas { width: 100% }
+.lockr-viewer .pdf-controls { justify-content: center; margin-bottom: 10px }
+.lockr-viewer button { padding: 6px 10px; color: inherit; background: var(--epix-surface); border: 1px solid var(--epix-border); border-radius: 6px }
+.lockr-viewer button:disabled { opacity: .5 }

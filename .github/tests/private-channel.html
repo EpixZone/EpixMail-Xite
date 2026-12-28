@@ -11,7 +11,9 @@
 // Serve this test wrapper beside index.html. Only the fixture supplies mail.
 const result = document.querySelector("#result");
 const threads = [];
+const conversations = new Map();
 const calls = [];
+const media = [];
 const identity = {xid:"alice.epix", auth:"local", setup:{state:"published"}};
 const frame = () => document.querySelector("iframe").contentWindow;
 const push = (cmd, params) => frame().postMessage({cmd, params}, location.origin);
@@ -19,26 +21,33 @@ addEventListener("message", ({origin, source, data}) => {
   if (origin !== location.origin || source !== frame()) return;
   const {cmd, id, params} = data;
   calls.push(cmd);
+  if (["publicFileGet", "corsPermission", "fileNeed", "fileGet"].includes(cmd)) media.push({cmd, params});
   if (cmd === "innerReady") return push("wrapperOpenedWebsocket");
   const replies = {
     siteInfo: {address:"mail", cert_user_id:"alice@epix", auth_address:identity.auth},
     serverInfo: {language:"en", user_settings:{}},
     userGetSettings: {mail:{parsed:{version:4}, notifications:false}},
     channelSessionInfo: {identity, enabled:true},
+    wrapperAvatarThumbnailVersion: {version:1, origin:location.origin},
+    publicFileGet: true,
+    corsPermission: "denied",
     channelSent: {messages:[]},
+    channelConversation: {messages:conversations.get(params?.[0]?.conv_id) || []},
     channelThreads: {threads:params?.[0]?.folder === "all" ? threads : []}
   };
   source.postMessage({cmd:"response", to:id, result:replies[cmd] || {}}, origin);
 });
-function append(subject) {
+function append(subject, body = "") {
   const conv_id = String(threads.length + 1);
-  threads.unshift({conv_id, peer_xid:"bob.epix", subject, last_ms:Date.now(), unread:1, msg_count:1});
+  const sent_ms = Date.now();
+  conversations.set(conv_id, [{msg_id:threads.length + 1, dir:"in", sender_xid:"bob.epix", sent_ms, body}]);
+  threads.unshift({conv_id, peer_xid:"bob.epix", subject, snippet:body, last_ms:sent_ms, unread:1, msg_count:1});
   return conv_id;
 }
 window.mailTest = {
-  calls,
-  receive(subject) {
-    const conv_id = append(subject);
+  calls, media,
+  receive(subject, body) {
+    const conv_id = append(subject, body);
     push("channelEvent", {app:"mail", type:"new_message", xid:identity.xid, conv_id});
   },
   reconnect(subject) {
