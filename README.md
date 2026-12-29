@@ -101,13 +101,18 @@ Lockr. After approval, the viewer checks the manifest, catalog and selected
 public file. It supports images, audio, video and PDFs. Use **Open in Lockr**
 for encrypted files. Sharing a link never shares decryption keys.
 
-`EpixFrame.links` handles portable URLs. The Xite uses `js/utils/LockrFile.js`
-to restrict conversion to pinned xID pictures and exact file shares.
-Include `lockr-worker.js` and `js/lib/lockr/` when signing a release.
-The worker, PDF viewer and PDF.js 6.5.438 bundles are adapted from
-[Epix Lockr](https://github.com/EpixZone/EpixLockr-Xite/tree/22896f067284696d2cb24b965dd330dcc81dd37f).
-The Mozilla Foundation's PDF.js bundles are covered by the
-[Apache 2.0 license](js/lib/lockr/vendor/pdf-LICENSE.txt).
+The optional [EpixFiles viewer](https://github.com/EpixZone/epixframe) also
+supports signed images, audio, video and PDFs from other Xites. The
+viewer asks for access before reading a non-profile file. Only the
+configured xID photo slot loads automatically. See `js/utils/SharedFiles.js`
+for the integration.
+Include `js/lib/epix-files.js`, `js/utils/SharedFiles.js` and
+`lockr-worker.js` when signing a release. Keep the worker local so it
+can serve ranges from this Xite. Only PDFs need the optional Epix Lockr
+Xite declared in `content.json`. EpixNet asks before downloading it.
+The viewer loads three [pinned scripts from Epix Lockr](https://github.com/EpixZone/EpixLockr-Xite/blob/3d73aba10d6df2527fcb6f74e19415023ac2f9f8/docs/shared-viewer.md)
+from the installed copy. Update the address and all three hashes together
+when changing releases.
 
 ## Tech stack
 

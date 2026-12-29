@@ -10,12 +10,13 @@ const local = "http://127.0.0.1:42231/";
 function mail() {
   const mounts = [];
   const app = vm.createContext({
-    location: {pathname: "/mail/"}, LogMixin: {}, LockrViewer: {mount: node => mounts.push(node)}
+    location: {pathname: "/mail/"}, LogMixin: {}
   });
   app.window = app;
-  for (const name of ["lib/epixframe", "lib/marked.min", "lib/epix-avatar", "utils/LockrFile", "utils/Text", "Channel", "Message", "MessageThread"]) {
+  for (const name of ["lib/epixframe", "lib/marked.min", "lib/epix-avatar", "lib/epix-files", "utils/SharedFiles", "utils/Text", "Channel", "Message", "MessageThread"]) {
     vm.runInContext(readFileSync(path.join(__dirname, "../../js", name + ".js"), "utf8"), app);
   }
+  app.SharedFiles.mount = node => mounts.push(node);
   const photo = app.EpixAvatar.profileAddress + "/data/users/alice.epix/avatar.png?sha512=" + "a".repeat(64);
   return {app, mounts, photo};
 }

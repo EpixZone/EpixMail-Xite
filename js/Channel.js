@@ -153,7 +153,7 @@
     // recipient got the message: the node cannot know that.
     send(recipients, subject, body, convId) {
       // Normalize typed and prefilled links before the node seals a new message or reply.
-      const params = [recipients.map(normXid), subject || "", LockrFile.portableText(body || "")];
+      const params = [recipients.map(normXid), subject || "", SharedFiles.portableText(body || "")];
       if (convId) params.push(convId);
       return this._cmd("channelSend", params);
     }

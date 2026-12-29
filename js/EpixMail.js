@@ -51,7 +51,7 @@
 
     createProjector() {
       this.projector = maquette.createProjector();
-      LockrFile.installPaste(document, ".MessageCreate textarea.body, .reply-box textarea.reply-body");
+      SharedFiles.installPaste(document, ".MessageCreate textarea.body, .reply-box textarea.reply-body");
       // The channel API must exist before the very first route() below, which
       // (via MessageLists.setActive -> ThreadStore.load) calls Page.channel
       // synchronously. onOpenWebsocket only fires when the socket opens, long
