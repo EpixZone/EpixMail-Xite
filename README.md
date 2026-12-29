@@ -96,7 +96,7 @@ The reader uses their own EpixNet port. Signed xID pictures load on demand
 and stay pinned to the copied revision. Code examples and other URLs keep
 their original text.
 
-For other files, **Preview file** requests read permission for the source
+For other files, **Show** requests read permission for the source
 Lockr. After approval, the viewer checks the manifest, catalog and selected
 public file. It supports images, audio, video and PDFs. Use **Open in Lockr**
 for encrypted files. Sharing a link never shares decryption keys.
@@ -104,9 +104,15 @@ for encrypted files. Sharing a link never shares decryption keys.
 The [EpixFiles viewer](https://github.com/EpixZone/epixframe) also supports
 signed media from other Xites. Visible previews reopen when the read grant,
 file and any required viewer are already on the node. Missing files stay
-behind **Preview file**. Reopening never downloads missing content or asks
+behind **Show**. Reopening never downloads missing content or asks
 for access. Only the configured xID photo slot can load without a grant.
 See `js/utils/SharedFiles.js` for the integration.
+
+The icon identifies the file type. Choose **Show** for images, audio, video
+and PDFs. **Download** saves a ZIP through the browser. A Lockr link with
+only a file ID uses a generic icon until the signed catalog identifies the
+file. If it is a ZIP, choose **Download** to start the transfer. Archives
+never download automatically.
 
 Preview cards keep the caption above the file. Use **…** for the filename,
 source address and link. **×** closes the preview. For optional downloads,
