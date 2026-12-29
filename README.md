@@ -2,6 +2,10 @@
 
 Encrypted peer-to-peer mail on [EpixNet](https://epixnet.io), with a Gmail-style interface and group conversations. The connected EpixNet node encrypts and decrypts messages; use a node you trust.
 
+Mail requires the xID Xite to open your inbox. If xID is missing, EpixNet
+asks before downloading it. Choose **Try again** to resume after declining or
+losing the connection. Epix Lockr remains optional for PDF previews.
+
 ## Features
 
 - Message encryption through the EpixNet node’s channel API

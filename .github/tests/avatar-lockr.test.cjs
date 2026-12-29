@@ -15,7 +15,7 @@ function setup() {
   vm.runInContext(script("lib/epix-avatar"), context);
   context.EpixAvatar = context.window.EpixAvatar;
   context.h = context.maquette.h;
-  vm.runInContext(script("EpixMail").replace("window.Page.createProjector();", ""), context);
+  vm.runInContext(script("EpixMail"), context);
   const page = context.window.Page;
   page.xid_profiles = {};
   page.cmd = (command, params, reply) => {
