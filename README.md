@@ -101,11 +101,13 @@ Lockr. After approval, the viewer checks the manifest, catalog and selected
 public file. It supports images, audio, video and PDFs. Use **Open in Lockr**
 for encrypted files. Sharing a link never shares decryption keys.
 
-The optional [EpixFiles viewer](https://github.com/EpixZone/epixframe) also
-supports signed images, audio, video and PDFs from other Xites. The
-viewer asks for access before reading a non-profile file. Only the
-configured xID photo slot loads automatically. See `js/utils/SharedFiles.js`
-for the integration.
+The [EpixFiles viewer](https://github.com/EpixZone/epixframe) also supports
+signed media from other Xites. Visible previews reopen when the read grant,
+file and any required viewer are already on the node. Missing files stay
+behind **Preview file**. Reopening never downloads missing content or asks
+for access. Only the configured xID photo slot can load without a grant.
+See `js/utils/SharedFiles.js` for the integration.
+
 Include `js/lib/epix-files.js`, `js/utils/SharedFiles.js` and
 `lockr-worker.js` when signing a release. Keep the worker local so it
 can serve ranges from this Xite. Only PDFs need the optional Epix Lockr
