@@ -3,7 +3,7 @@
   class MarkedRenderer extends marked.Renderer {
     image(href, title, text) {
       // Keep Markdown images inert. Only the Lockr viewer can load verified files.
-      if (SharedFiles.accepts(href)) {
+      if (SharedFiles.acceptsLink(href.replace(/&amp;/g, "&"))) {
         return `<a href="${href}">${text || href}</a>`;
       }
       const literal = href.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

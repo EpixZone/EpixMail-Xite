@@ -55,6 +55,14 @@ test("only opened messages mount previews and legacy mail stays unchanged", () =
   assert.equal(row.body, body);
 });
 
+test("password links in image syntax stay links in an opened message", () => {
+  const {app} = mail();
+  const link = file + "&share=v1." + "A".repeat(118);
+  const html = app.Text.renderMarked("![Private](" + local + link + ")", {sanitize: true});
+  assert.ok(html.includes('<a href="epix://' + link.replace("&", "&amp;") + '">Private</a>'));
+  assert.doesNotMatch(html, /<img/);
+});
+
 test("Markdown keeps external images and invalid Lockr links inert", () => {
   const {app, photo} = mail();
   const body = "![tracker](https://example.org/pixel.png) ![bad](epix://" + photo + "b) " +
