@@ -52,7 +52,9 @@
 
     createProjector() {
       this.projector = maquette.createProjector();
-      SharedFiles.installPaste(document, ".MessageCreate textarea.body, .reply-box textarea.reply-body");
+      const bodyEditors = ".MessageCreate textarea.body, .reply-box textarea.reply-body";
+      SharedFiles.installPaste(document, bodyEditors);
+      SharedFiles.installAttachments?.(document, bodyEditors);
       // The initial route loads threads synchronously through the channel.
       this.channel = new Channel(this);
       this.message_create = new MessageCreate();
@@ -106,6 +108,7 @@
     }
 
     route(query) {
+      window.SharedFiles?.cancelAttachments?.(document);
       this.params = Text.parseQuery(query);
       if (!this.params.urls) {
         this.params.urls = [""];
@@ -519,6 +522,7 @@
       this.site_info = site_info;
 
       if (site_info.event && site_info.event[0] === "cert_changed") {
+        window.SharedFiles?.cancelAttachments?.(document);
         this.getLocalStorage();
         // Another identity (or none): nothing cached for the previous one may
         // survive - its name, its session, its threads.

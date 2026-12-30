@@ -81,3 +81,44 @@ test("compose and replies paste portable Lockr links and only opened mail loads 
   assert.deepEqual(await media(), [read, {cmd:"corsPermission", params:[address]}]);
   assert.deepEqual(errors, []);
 });
+
+test("pasting a clipboard image in mail waits for Lockr and never sends the draft", async t => {
+  const browser = await chromium.launch({executablePath:process.env.EPIX_CHROMIUM_PATH});
+  t.after(() => browser.close());
+  const {page, errors} = await openInbox(browser, 1280);
+  page.setDefaultTimeout(5000);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {origin:"http://localhost"});
+  const app = page.frameLocator("iframe");
+  const link = "epix://epix1x8g58j92atv2qt8g3akakh6vufu95ps2v9vvfs/?file=" + "5".repeat(32);
+  await app.locator(".rail-compose").click();
+  const editor = app.locator(".MessageCreate textarea.body");
+  await editor.fill("My note");
+  await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    const blob = await new Promise(resolve => canvas.toBlob(resolve));
+    await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
+    const app = frame().Page;
+    app.openPicker = () => {
+      const {port1, port2} = new MessageChannel();
+      window.picker = port2;
+      port2.onmessage = ({data}) => {
+        if (data.type === "request") window.fileTypes = data.files.map(file => file.type);
+      };
+      port2.postMessage({type:"ready"});
+      return port1;
+    };
+    app.message_create.isFilled = () => true;
+    app.user.sendMessage = () => { window.sent = true; };
+  });
+  await editor.press("Control+v");
+  await page.waitForFunction(() => window.fileTypes);
+  assert.deepEqual(await page.evaluate(() => fileTypes), ["image/png"]);
+  await page.evaluate(() => frame().Page.message_create.handleSendClick());
+  assert.equal(await page.evaluate(() => !!window.sent), false);
+  await page.evaluate(link => picker.postMessage({type:"result", links:[link]}), link);
+  await page.waitForFunction(link => frame().Page.message_create.body.includes(link), link);
+  assert.equal(await editor.inputValue(), "My note\n" + link);
+  assert.equal(await page.evaluate(() => !!window.sent), false);
+  assert.equal(await app.locator(".MessageCreate .epix-attach").count(), 1);
+  assert.deepEqual(errors, []);
+});

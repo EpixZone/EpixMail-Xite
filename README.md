@@ -90,6 +90,12 @@ The application does not provide a guarantee of anonymity or delivery.
 
 ## Share files and films
 
+Choose **Attach from Lockr** in the editor to select existing files. You
+can also drop files or paste a screenshot into the draft. Choose the
+destination in Lockr and review the file permissions before uploading.
+When the links appear, review the draft before sending the message.
+Cancel a pending attachment to keep editing without it.
+
 Paste a copied xID picture or Lockr file address into a message or reply.
 Mail converts the body link to `epix://` before encryption. The subject stays
 unchanged. Only opening a message can load its inline pictures. Mail keeps
