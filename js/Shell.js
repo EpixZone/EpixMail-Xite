@@ -83,13 +83,15 @@
       menu.items.push([identities.length ? _("Link another identity") : _("Connect your xID"), this.handleSelectUserClick]);
     }
 
-    handleAccountRailClick() {
+    handleAccountRailClick(event) {
+      if (event && event.button === 2) return;
       this.buildAccountMenu(this.menu_account_rail);
       this.menu_account_rail.toggle();
       return false;
     }
 
-    handleAccountTopClick() {
+    handleAccountTopClick(event) {
+      if (event && event.button === 2) return;
       this.buildAccountMenu(this.menu_account_top);
       this.menu_account_top.toggle();
       return false;

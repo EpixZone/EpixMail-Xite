@@ -14,7 +14,20 @@
 
 <div id="App">
  <div id="Shell"></div>
- <div id="Content"></div>
+ <div id="Content">
+  <section class="StartScreen">
+   <div class="onboarding">
+    <div class="onboarding-head">
+     <img class="onboarding-logo" src="img/logo.svg" alt="">
+     <h1 class="onboarding-title">Epix Mail</h1>
+    </div>
+    <p id="MailStatus" class="onboarding-intro" role="status">Connecting to EpixNet…</p>
+    <div id="MailRetry" hidden>
+     <button id="MailTryAgain" type="button" class="button button-submit">Try again</button>
+    </div>
+   </div>
+  </section>
+ </div>
 </div>
 
 <!-- Third-party libraries -->
@@ -22,6 +35,8 @@
 <script src="js/lib/marked.min.js"></script>
 <script src="js/lib/epixframe.js"></script>
 <script src="js/lib/epix-avatar.js"></script>
+<script src="js/lib/epix-files.js"></script>
+<script src="js/utils/SharedFiles.js"></script>
 
 <!-- Utilities -->
 <script src="js/utils/LogMixin.js"></script>

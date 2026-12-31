@@ -141,6 +141,7 @@
     handleReplySend() {
       var thread = this.getThread();
       if (!thread || this.sending || !this.reply_body.trim()) return false;
+      if (window.SharedFiles?.attachmentsPending?.(this.node)) return false;
       var others = this.getOthers(thread);
       var subject = thread.subject ? "Re: " + thread.subject.replace(/^(Re: )+/, "") : "";
       this.sending = true;
@@ -157,6 +158,7 @@
       Page.user.sendMessage(recipients, subject, this.reply_body, reply_conv_id, (res) => {
         this.sending = false;
         if (res) {
+          if (this.node) window.SharedFiles?.cancelAttachments?.(this.node);
           this.reply_body = "";
           this.just_sent = true;
           this.sent_note = Page.user.sentNoteText(res);
@@ -186,6 +188,7 @@
       if (!this._body_renderers[key]) {
         this._body_renderers[key] = function(node) {
           node.innerHTML = Text.renderMarked(msg.body, {"sanitize": true});
+          SharedFiles.mount(node);
         };
       }
       return this._body_renderers[key];

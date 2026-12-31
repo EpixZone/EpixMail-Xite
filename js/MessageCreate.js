@@ -177,6 +177,7 @@
     }
 
     hide() {
+      if (this.node) window.SharedFiles?.cancelAttachments?.(this.node);
       this.visible = false;
       Page.projector.scheduleRender();
     }
@@ -212,7 +213,7 @@
     }
 
     handleSendClick() {
-      if (this.sending || this.just_sent) return false;
+      if (this.sending || this.just_sent || window.SharedFiles?.attachmentsPending?.(this.node)) return false;
       // Commit any half-typed recipient first
       if (this.autocomplete.attrs.value) {
         this.addRecipient(this.autocomplete.attrs.value);
@@ -246,6 +247,7 @@
       Page.user.sendMessage(recipients, this.subject, this.body, null, (res) => {
         this.sending = false;
         if (res) {
+          if (this.node) window.SharedFiles?.cancelAttachments?.(this.node);
           this.just_sent = true;
           this.sent_note = Page.user.sentNoteText(res);
           Page.user.onSiteInfo(null); // refresh the queued-for-delivery count

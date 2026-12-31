@@ -2,7 +2,12 @@
 
   class MarkedRenderer extends marked.Renderer {
     image(href, title, text) {
-      return "<code>![" + text + "](" + href + ")</code>";
+      // Keep Markdown images inert. Only the Lockr viewer can load verified files.
+      if (SharedFiles.acceptsLink(href.replace(/&amp;/g, "&"))) {
+        return `<a href="${href}">${text || href}</a>`;
+      }
+      const literal = href.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return "<code>![" + text + "](" + literal + ")</code>";
     }
   }
 
@@ -21,7 +26,7 @@
       options["gfm"] = true;
       options["breaks"] = true;
       options["renderer"] = marked_renderer;
-      text = this.fixReply(text);
+      text = this.fixReply(SharedFiles.portableText(text));
       text = marked(text, options);
       text = this.emailLinks(text);
       return this.fixHtmlLinks(text);

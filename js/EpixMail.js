@@ -1,10 +1,28 @@
 (function() {
   var EpixFrame = window.EpixFrame;
+  const xidAddress = "epix1xauthduuyn63k6kj54jzgp4l8nnjlhrsyaku8c";
 
   window.h = maquette.h;
 
   function bindAvatar(element) {
     EpixAvatar.bind(element, element.getAttribute("data-avatar-url"), Number(element.getAttribute("data-avatar-size")), {background: true});
+  }
+
+  function bindLockrPhoto(image, options, selector, props) {
+    EpixAvatar.bind(image, props.key, Number(props["data-avatar-size"]));
+  }
+
+  function updatePhotoFallback(event) {
+    var avatar = event.target.parentElement;
+    if (avatar) avatar.toggleAttribute("data-avatar-missing", event.type === "error");
+  }
+
+  function lockrPhoto(url, size) {
+    return h("img", {
+      key: url, alt: "", "data-avatar-size": String(size),
+      afterCreate: bindLockrPhoto, afterUpdate: bindLockrPhoto,
+      onerror: updatePhotoFallback, onload: updatePhotoFallback
+    });
   }
 
   class EpixMail extends EpixFrame {
@@ -34,19 +52,19 @@
 
     createProjector() {
       this.projector = maquette.createProjector();
-      // The channel API must exist before the very first route() below, which
-      // (via MessageLists.setActive -> ThreadStore.load) calls Page.channel
-      // synchronously. onOpenWebsocket only fires when the socket opens, long
-      // after this — so create it here. EpixFrame.cmd() queues until the socket
-      // is up, so any channel command issued before then just waits.
-      Page.channel = new Channel(this);
+      const bodyEditors = ".MessageCreate textarea.body, .reply-box textarea.reply-body";
+      SharedFiles.installPaste(document, bodyEditors);
+      SharedFiles.installAttachments?.(document, bodyEditors);
+      // The initial route loads threads synchronously through the channel.
+      this.channel = new Channel(this);
       this.message_create = new MessageCreate();
       this.message_lists = new MessageLists();
       this.message_thread = new MessageThread();
       this.contacts_page = new ContactsPage();
       this.settings_page = new SettingsPage();
       this.shell = new Shell();
-      var start_url = base.href.indexOf("?") === -1 ? "" : base.href.replace(/.*?\?/, "");
+      var start_url = this.pendingUrl ?? (base.href.indexOf("?") === -1 ? "" : base.href.replace(/.*?\?/, ""));
+      this.pendingUrl = null;
       this.route(start_url);
       this.history_state["url"] = start_url;
       // Seed the initial history entry with our state, so a browser Back that
@@ -90,6 +108,7 @@
     }
 
     route(query) {
+      window.SharedFiles?.cancelAttachments?.(document);
       this.params = Text.parseQuery(query);
       if (!this.params.urls) {
         this.params.urls = [""];
@@ -216,15 +235,23 @@
       var profile = this.xid_profiles[xid];
       var avatar = profile && profile.avatar;
       var name = xid ? xid.replace(/\.[^.]+$/, "") : "?";
+      var initial = (name.charAt(0) || "?").toUpperCase();
+      if (avatar && EpixAvatar.isLockr(avatar)) {
+        // Keep each group member and revision separate from earlier background bindings.
+        return h("span.avatar", {
+          key: xid + ":" + avatar, "data-avatar-initial": initial
+        }, [lockrPhoto(avatar, size)]);
+      }
       return h("span.avatar", {
         key: xid || "?",
         classes: {letter: !avatar},
         styles: {"background-color": avatar ? "" : Text.toColor(xid || "")},
         "data-avatar-url": avatar || "",
+        "data-avatar-initial": initial,
         "data-avatar-size": String(size),
         afterCreate: bindAvatar,
         afterUpdate: bindAvatar
-      }, avatar ? [] : [(name.charAt(0) || "?").toUpperCase()]);
+      }, avatar ? [] : [initial]);
     }
 
     getLocalStorage() {
@@ -287,16 +314,66 @@
       }
     }
 
-    onOpenWebsocket(e) {
+    onOpenWebsocket() {
       this.cmd("wrapperSetViewport", "width=device-width, initial-scale=1, interactive-widget=resizes-content");
-      // The node owns the private index, feeds and notifications now; the page
-      // talks to it only through the channel API. No SQL over shared data.
-      // Already created in createProjector(); only make one if missing (e.g. a
-      // reconnect) so we keep the cached session.
-      if (!Page.channel) Page.channel = new Channel(this);
-      this.cmd("siteInfo", {}, (site_info) => {
-        this.setSiteInfo(site_info);
-      });
+      if (!this.projector) {
+        $("#MailTryAgain").disabled = false;
+        if (!this.awaitingRetry) return this.openInbox();
+        return;
+      }
+      // Reuse the channel and composer, including any unsent draft.
+      this.cmd("siteInfo", {}, info => this.setSiteInfo(info));
+      this.loadServerInfo();
+    }
+
+    onCloseWebsocket() {
+      if (this.projector) return;
+      this.startup?.abort();
+      this.startup = null;
+      $("#MailTryAgain").disabled = true;
+      if (!this.awaitingRetry) $("#MailStatus").textContent = _("Reconnecting to EpixNet…");
+    }
+
+    showRetry(message) {
+      this.awaitingRetry = true;
+      $("#MailStatus").textContent = message;
+      $("#MailTryAgain").onclick = () => this.openInbox();
+      $("#MailRetry").hidden = false;
+    }
+
+    async openInbox() {
+      if (this.startup || this.projector) return;
+      const attempt = new AbortController();
+      this.startup = attempt;
+      this.awaitingRetry = false;
+      $("#MailRetry").hidden = true;
+      $("#MailStatus").textContent = _("Checking xID for encrypted mail…");
+      let info;
+      try {
+        await this.ensurePrerequisites(attempt.signal);
+        attempt.signal.throwIfAborted();
+        info = await this.siteInfo();
+        attempt.signal.throwIfAborted();
+        // An older Mail manifest only lists the optional PDF viewer.
+        const required = info?.content?.prerequisites;
+        if (!required?.some(entry => entry.required === true && entry.address === xidAddress)) {
+          return this.showRetry(_("Update Epix Mail in EpixNet to load the required xID Xite."));
+        }
+      } catch (error) {
+        if (attempt.signal.aborted) return;
+        const declined = error?.message === "Prerequisite download declined.";
+        return this.showRetry(declined
+          ? _("Epix Mail needs xID. Choose Try again to approve the download.")
+          : _("Could not load xID. Check your EpixNet connection and try again."));
+      } finally {
+        if (this.startup === attempt) this.startup = null;
+      }
+      this.createProjector();
+      this.setSiteInfo(info);
+      this.loadServerInfo();
+    }
+
+    loadServerInfo() {
       this.cmd("serverInfo", {}, (server_info) => {
         this.setServerInfo(server_info);
         var lang = server_info && (server_info.language || (server_info.user_settings && server_info.user_settings.language));
@@ -372,8 +449,21 @@
       }
     }
 
+    onPopState(params) {
+      const url = params.state?.url ?? (params.href?.includes("?") ? params.href.replace(/.*\?/, "") : "");
+      if (!this.projector) {
+        this.pendingUrl = url;
+        return;
+      }
+      this.history_state.url = url;
+      this.route(url);
+    }
+
     onRequest(cmd, message) {
       var params = message.params;
+      if (cmd === "wrapperPopState") return this.onPopState(params);
+      // The initial route and siteInfo read pick up changes made during download.
+      if (!this.projector) return;
       if (cmd === "channelEvent") {
         // Another app's traffic (a Talk DM, say) is not mail.
         if (params && params.app && params.app !== "mail") {
@@ -409,13 +499,6 @@
         }
       } else if (cmd === "setSiteInfo") {
         this.setSiteInfo(params);
-      } else if (cmd === "wrapperPopState") {
-        // The very first history entry can have a null state; fall back to the
-        // href so Back to it still routes instead of doing nothing.
-        var url = (params.state && params.state.url) ||
-          (params.href && params.href.indexOf("?") !== -1 ? params.href.replace(/.*\?/, "") : "");
-        this.history_state["url"] = url;
-        this.route(url);
       } else if (cmd === "webNotificationClick") {
         // Clicking an OS/browser notification jumps to its conversation
         var id = message.params && message.params.id;
@@ -439,6 +522,7 @@
       this.site_info = site_info;
 
       if (site_info.event && site_info.event[0] === "cert_changed") {
+        window.SharedFiles?.cancelAttachments?.(document);
         this.getLocalStorage();
         // Another identity (or none): nothing cached for the previous one may
         // survive - its name, its session, its threads.
@@ -483,6 +567,5 @@
   }
 
   window.Page = new EpixMail();
-  window.Page.createProjector();
 
 })();
